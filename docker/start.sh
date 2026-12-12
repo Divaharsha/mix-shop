@@ -29,6 +29,12 @@ if [ "$DB_CONNECTION" = "mysql" ]; then
 fi
 
 php artisan migrate --force
+
+USER_COUNT=$(php artisan tinker --execute="echo \App\Models\User::count();" 2>/dev/null | tail -n 1)
+if [ "$USER_COUNT" = "0" ]; then
+    php artisan db:seed --force
+fi
+
 php artisan storage:link || true
 php artisan config:cache
 php artisan route:cache
