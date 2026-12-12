@@ -1,0 +1,284 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import { useSettings } from '@/stores/settings';
+
+/**
+ * Home page banner carousel. Slide 1 carries the brand slogan (always shown in Tamil),
+ * the others come from i18n `home.hero.slides`. Autoplays unless the user prefers reduced motion;
+ * pauses on hover / keyboard focus; supports arrows, dots, arrow keys and swipe.
+ */
+const AUTOPLAY_MS = 6500;
+
+const { tm, rt, locale } = useI18n();
+const settings = useSettings();
+
+const current = ref(0);
+const paused = ref(false);
+const slides = computed(() => [{ kind: 'quote' }, ...tm('home.hero.slides').map((s, i) => ({ kind: i === 0 ? 'range' : 'cod', ...s }))]);
+const count = computed(() => slides.value.length);
+
+const go = (i) => (current.value = (i + count.value) % count.value);
+const next = () => go(current.value + 1);
+const prev = () => go(current.value - 1);
+
+let timer = null;
+const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const start = () => {
+    stop();
+    if (!reduceMotion) timer = setInterval(() => !paused.value && next(), AUTOPLAY_MS);
+};
+const stop = () => timer && clearInterval(timer);
+onMounted(start);
+onBeforeUnmount(stop);
+
+// restart the countdown after manual navigation so the slide doesn't jump right away
+const navigate = (fn) => {
+    fn();
+    start();
+};
+
+let touchX = null;
+const onTouchStart = (e) => (touchX = e.touches[0].clientX);
+const onTouchEnd = (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) navigate(dx < 0 ? next : prev);
+    touchX = null;
+};
+
+// Default portrait of Nammalvar (Wikimedia Commons, CC BY-SA 3.0 — attribution shown on the slide).
+// An image uploaded in Admin → Settings replaces it (and the credit, since it is then the shop's own).
+const DEFAULT_PORTRAIT = {
+    src: '/images/hero/nammalvar.jpg',
+    credit: 'Photo: Voiceoftamil, CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Nammalvar.G.jpg',
+};
+const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_image_url } : DEFAULT_PORTRAIT));
+</script>
+
+<template>
+    <section
+        class="container-page pt-4"
+        :aria-label="$t('home.hero.label')"
+        aria-roledescription="carousel"
+        @mouseenter="paused = true"
+        @mouseleave="paused = false"
+        @focusin="paused = true"
+        @focusout="paused = false"
+        @keydown.left="navigate(prev)"
+        @keydown.right="navigate(next)"
+    >
+        <div class="hero-bg relative overflow-hidden rounded-[28px] text-white shadow-xl" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+            <div class="hero-texture pointer-events-none absolute inset-0" aria-hidden="true" />
+
+            <Transition name="hero" mode="out-in">
+                <div :key="current" class="relative grid min-h-[540px] items-center gap-6 px-6 pt-10 pb-24 sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+                    <!-- copy -->
+                    <div class="hero-copy relative z-10 max-w-2xl">
+                        <template v-if="slides[current].kind === 'quote'">
+                            <span class="hero-pill"><AppIcon name="leaf" :size="15" /> {{ $t('home.hero.quoteBadge') }}</span>
+                            <h1 class="font-tamil mt-6 text-[1.95rem] leading-[1.35] font-extrabold sm:text-5xl lg:text-[3.3rem]" lang="ta">
+                                <span class="whitespace-nowrap">உழவே துணை –</span><br />
+                                <span class="hero-highlight whitespace-nowrap">உணவே மருந்து</span>
+                            </h1>
+                            <p class="font-tamil mt-6 text-xl font-bold text-brand-100 sm:text-2xl" lang="ta">நஞ்சில்லா உணவு!!! அதுவே நம் கனவு!!!</p>
+                            <p class="mt-4 max-w-xl text-base text-white/85 sm:text-lg">{{ $t('home.hero.quoteMeaning') }}</p>
+                        </template>
+                        <template v-else>
+                            <span class="hero-pill"><AppIcon :name="slides[current].kind === 'cod' ? 'truck' : 'leaf'" :size="15" /> {{ rt(slides[current].badge) }}</span>
+                            <h2
+                                class="mt-6 font-extrabold"
+                                :class="locale === 'ta' ? 'font-tamil text-[1.7rem] leading-[1.4] sm:text-4xl lg:text-[2.6rem]' : 'text-4xl leading-[1.15] sm:text-5xl lg:text-[3.4rem]'"
+                            >
+                                {{ rt(slides[current].title) }}
+                                <span class="hero-highlight">{{ rt(slides[current].highlight) }}</span>
+                            </h2>
+                            <p class="mt-6 max-w-xl text-base text-white/85 sm:text-lg">{{ rt(slides[current].text, { amount: settings.free_shipping_threshold }) }}</p>
+                        </template>
+
+                        <div class="mt-8 flex flex-wrap gap-3">
+                            <RouterLink :to="{ name: 'shop' }" class="hero-btn bg-turmeric-400 text-ink shadow-lg shadow-black/25 hover:bg-turmeric-500">
+                                {{ $t('home.shopNow') }} <AppIcon name="arrow-right" :size="18" />
+                            </RouterLink>
+                            <RouterLink :to="{ name: 'home', hash: '#categories' }" class="hero-btn border border-white/50 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20">{{ $t('home.hero.explore') }}</RouterLink>
+                        </div>
+                    </div>
+
+                    <!-- visual: Nammalvar portrait bleeding off the right edge on the slogan slide -->
+                    <div
+                        v-if="slides[current].kind === 'quote'"
+                        class="hero-art hero-portrait relative -mx-6 -mb-24 h-[300px] sm:-mx-12 sm:h-[380px] lg:absolute lg:inset-y-0 lg:right-0 lg:m-0 lg:h-auto lg:w-[58%]"
+                    >
+                        <img :src="portrait.src" alt="நம்மாழ்வார் — Nammalvar" class="h-full w-full object-cover object-[38%_30%]" />
+                    </div>
+
+                    <div v-else class="hero-art relative mx-auto flex h-[260px] w-full max-w-[520px] items-end justify-center sm:h-[340px] lg:h-[440px]" aria-hidden="true">
+                        <div class="absolute inset-x-6 bottom-6 top-10 rounded-full bg-turmeric-400/25 blur-3xl" />
+                        <template v-if="slides[current].kind === 'range'">
+                            <img src="/images/hero/pouch-karuppu-kavuni-kanji-mix.png" alt="" class="absolute bottom-6 left-[2%] w-[38%] -rotate-[9deg] drop-shadow-2xl" />
+                            <img src="/images/hero/pouch-thinai-pongal-mix.png" alt="" class="absolute bottom-6 right-[2%] w-[38%] rotate-[9deg] drop-shadow-2xl" />
+                            <img src="/images/hero/pouch-multi-mix-health-mix.png" alt="" class="relative z-10 mb-2 w-[44%] drop-shadow-2xl" />
+                        </template>
+
+                        <template v-else>
+                            <img src="/images/hero/pouch-multi-mix-health-mix.png" alt="" class="absolute bottom-8 left-[6%] w-[42%] -rotate-3 drop-shadow-2xl" />
+                            <img src="/images/hero/bowl.png" alt="" class="absolute right-0 bottom-2 w-[62%] drop-shadow-2xl" />
+                            <div class="absolute top-4 right-6 grid h-28 w-28 rotate-12 place-items-center rounded-full bg-turmeric-400 text-center text-ink shadow-xl ring-4 ring-white/70">
+                                <div class="px-3">
+                                    <AppIcon name="cash" :size="26" class="mx-auto" />
+                                    <p class="mt-1 text-[11px] leading-tight font-extrabold uppercase">{{ rt(slides[current].badge) }}</p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </Transition>
+
+            <!-- licence credit for the default Commons photo (CC BY-SA requires attribution) -->
+            <a
+                v-if="slides[current].kind === 'quote' && portrait.credit"
+                :href="portrait.source"
+                target="_blank"
+                rel="noopener"
+                class="absolute right-4 bottom-2 z-20 text-[10px] text-white/70 hover:text-white hover:underline"
+            >{{ portrait.credit }}</a>
+
+            <!-- controls -->
+            <div class="absolute inset-x-0 bottom-6 z-20 flex items-center justify-center gap-4">
+                <button type="button" class="hero-arrow" :aria-label="$t('home.hero.prev')" @click="navigate(prev)"><AppIcon name="chevron-left" :size="20" /></button>
+                <div class="flex items-center gap-2">
+                    <button
+                        v-for="(_, i) in slides"
+                        :key="i"
+                        type="button"
+                        class="h-2.5 rounded-full transition-all"
+                        :class="i === current ? 'w-9 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/70'"
+                        :aria-label="$t('home.hero.goTo', { n: i + 1 })"
+                        :aria-current="i === current ? 'true' : undefined"
+                        @click="navigate(() => go(i))"
+                    />
+                </div>
+                <button type="button" class="hero-arrow" :aria-label="$t('home.hero.next')" @click="navigate(next)"><AppIcon name="chevron-right" :size="20" /></button>
+            </div>
+        </div>
+    </section>
+</template>
+
+<style scoped>
+.hero-bg {
+    background:
+        /* brand palette: deep plum on the text side glowing into Mathi crimson */
+        linear-gradient(90deg, rgba(36, 16, 52, 0.95) 0%, rgba(36, 16, 52, 0.6) 32%, rgba(36, 16, 52, 0) 62%),
+        radial-gradient(ellipse 70% 95% at 74% 42%, #d81b5c 0%, #b8174e 22%, #7a1f5c 50%, #4a2468 75%, #2c1640 100%);
+}
+/* photo fades into the banner: from the left on desktop, from the top on mobile */
+.hero-portrait {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
+}
+.hero-portrait::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(44, 22, 64, 0.55), transparent 35%);
+    pointer-events: none;
+}
+@media (min-width: 1024px) {
+    .hero-portrait {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%);
+        mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%);
+    }
+}
+.hero-texture {
+    opacity: 0.35;
+    mix-blend-mode: overlay;
+    background-image:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.9'/></svg>");
+}
+.hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(242, 182, 48, 0.55);
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0.4rem 0.95rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.hero-highlight {
+    position: relative;
+    display: inline-block;
+    color: #f6c445; /* turmeric */
+    padding-bottom: 0.15em;
+}
+.hero-highlight::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.05em;
+    height: 0.22em;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'><path d='M3 15 Q 150 -2 297 9' stroke='%23f2b630' stroke-width='7' fill='none' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%;
+}
+.hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 9999px;
+    padding: 0.8rem 1.6rem;
+    font-weight: 600;
+    transition: background-color 0.15s, transform 0.15s;
+}
+.hero-btn:hover {
+    transform: translateY(-1px);
+}
+.hero-btn:focus-visible,
+.hero-arrow:focus-visible {
+    outline: 3px solid #f2b630;
+    outline-offset: 2px;
+}
+.hero-arrow {
+    display: grid;
+    place-items: center;
+    height: 2.5rem;
+    width: 2.5rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    transition: background-color 0.15s;
+}
+.hero-arrow:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* slide transition: copy slides up, art floats in */
+.hero-enter-active,
+.hero-leave-active {
+    transition: opacity 0.45s ease;
+}
+.hero-enter-active .hero-copy,
+.hero-enter-active .hero-art {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hero-enter-from,
+.hero-leave-to {
+    opacity: 0;
+}
+.hero-enter-from .hero-copy {
+    transform: translateY(18px);
+}
+.hero-enter-from .hero-art {
+    transform: translateX(30px) scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-enter-active,
+    .hero-leave-active,
+    .hero-enter-active .hero-copy,
+    .hero-enter-active .hero-art {
+        transition: none;
+    }
+}
+</style>

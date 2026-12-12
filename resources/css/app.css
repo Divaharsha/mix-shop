@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+
+@source "../**/*.blade.php";
+@source "../**/*.js";
+@source "../**/*.vue";
+
+/* Brand palette taken from the Mathi logo */
+@theme {
+    --font-sans: 'Poppins', 'Noto Sans Tamil', ui-sans-serif, system-ui, sans-serif;
+    --font-tamil: 'Noto Sans Tamil', 'Poppins', sans-serif;
+
+    --color-brand-50: #fdf2f6;
+    --color-brand-100: #fbe3ec;
+    --color-brand-200: #f5bdd1;
+    --color-brand-500: #d81b5c;
+    --color-brand-600: #b8174e;
+    --color-brand-700: #931540;
+    --color-brand-800: #74142f;
+
+    --color-plum-50: #f6f1fa;
+    --color-plum-100: #ece0f5;
+    --color-plum-500: #6a3593;
+    --color-plum-600: #5a2c80;
+    --color-plum-700: #4a2468;
+
+    --color-leaf-50: #f1f7ea;
+    --color-leaf-100: #dfeccf;
+    --color-leaf-500: #5a8a2f;
+    --color-leaf-600: #4a7425;
+    --color-leaf-700: #3a5c1d;
+
+    --color-turmeric-100: #fdf0cc;
+    --color-turmeric-400: #f2b630;
+    --color-turmeric-500: #e2a00f;
+
+    --color-cream: #fbf7f0;
+    --color-ink: #2b2230;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-cream text-ink; }
+    html[lang='ta'] body { font-family: var(--font-tamil); }
+    h1, h2, h3, h4 { @apply font-semibold tracking-tight; }
+    :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+
+    /*
+     * Tailwind v4 resets buttons to `cursor: default`. Restore the hand cursor on everything
+     * clickable (buttons, profile/menu toggles, tabs, pack-size chips, file pickers, toggles…)
+     * and show "not-allowed" while an action is disabled.
+     */
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='option'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='checkbox'],
+    [type='radio'],
+    [type='file'],
+    select,
+    summary,
+    label:has(> input[type='file']),
+    label:has(input[type='checkbox']),
+    label:has(input[type='radio']) {
+        cursor: pointer;
+    }
+    button:disabled,
+    [aria-disabled='true'],
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+        cursor: not-allowed;
+    }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+@utility btn-secondary { @apply btn bg-plum-600 text-white hover:bg-plum-700; }
+@utility btn-outline { @apply btn border border-stone-300 bg-white text-ink hover:border-brand-500 hover:text-brand-600; }
+@utility btn-ghost { @apply btn text-stone-600 hover:bg-stone-100; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-sm { @apply px-3 py-1.5 text-xs; }
+
+@layer components {
+    .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+    .card { @apply rounded-2xl border border-stone-200/80 bg-white shadow-sm; }
+    .label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
+    .input { @apply block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none; }
+    .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
+    .field-error { @apply mt-1 text-xs text-red-600; }
+    .section-title { @apply text-2xl font-bold sm:text-3xl; }
+    .table-base { @apply min-w-full divide-y divide-stone-200 text-sm; }
+    .table-base th { @apply bg-stone-50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-stone-500 uppercase; }
+    .table-base td { @apply px-4 py-3 align-middle; }
+}

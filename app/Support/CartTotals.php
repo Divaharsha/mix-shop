@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Support;
+
+use App\Services\SettingService;
+
+/**
+ * Immutable value object holding the money totals for a cart / order.
+ */
+final readonly class CartTotals
+{
+    public function __construct(
+        public float $subtotal,
+        public float $shippingFee,
+        public float $total,
+        public int $itemCount,
+        public float $freeShippingThreshold,
+    ) {}
+
+    public static function calculate(float $subtotal, int $itemCount, SettingService $settings): self
+    {
+        $threshold = (float) $settings->get('free_shipping_threshold');
+        $shipping = ($itemCount === 0 || ($threshold > 0 && $subtotal >= $threshold))
+            ? 0.0
+            : (float) $settings->get('shipping_fee');
+
+        return new self(round($subtotal, 2), $shipping, round($subtotal + $shipping, 2), $itemCount, $threshold);
+    }
+
+    public function toArray(): array
+    {
+        return [
+            'subtotal' => $this->subtotal,
+            'shipping_fee' => $this->shippingFee,
+            'total' => $this->total,
+            'item_count' => $this->itemCount,
+            'free_shipping_threshold' => $this->freeShippingThreshold,
+            'amount_to_free_shipping' => max(0, round($this->freeShippingThreshold - $this->subtotal, 2)),
+        ];
+    }
+}
