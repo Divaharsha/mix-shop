@@ -11,6 +11,7 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import ProductImage from '@/components/shop/ProductImage.vue';
 import ProductCard from '@/components/shop/ProductCard.vue';
 import PriceTag from '@/components/shop/PriceTag.vue';
+import HeroCarousel from '@/components/shop/HeroCarousel.vue';
 import { catalogApi, reviewApi } from '@/api/services';
 import { useLocaleText } from '@/composables/useLocaleText';
 import { useShopActions } from '@/composables/useShopActions';
@@ -90,6 +91,10 @@ watch(maxQty, (m) => { if (qty.value > m) qty.value = Math.max(1, m); });
 
 <template>
     <div class="container-page py-8">
+        <!-- Brand / promo carousel (same as the home page) shown first to attract shoppers.
+             Kept outside the product block so it doesn't restart when switching products. -->
+        <HeroCarousel compact class="mb-8" />
+
         <LoadingSpinner v-if="!state && !notFound" block />
         <EmptyState v-else-if="notFound" icon="search" :title="$t('product.notFound')">
             <RouterLink :to="{ name: 'shop' }" class="btn-primary">{{ $t('cart.continue') }}</RouterLink>

@@ -5,10 +5,16 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import { useSettings } from '@/stores/settings';
 
 /**
- * Home page banner carousel. Slide 1 carries the brand slogan (always shown in Tamil),
- * the others come from i18n `home.hero.slides`. Autoplays unless the user prefers reduced motion;
- * pauses on hover / keyboard focus; supports arrows, dots, arrow keys and swipe.
+ * Promotional banner carousel (home page, and product details pages in `compact` form).
+ * Slide 1 carries the brand slogan (always shown in Tamil), the others come from i18n
+ * `home.hero.slides`. Autoplays unless the user prefers reduced motion; pauses on hover /
+ * keyboard focus; supports arrows, dots, arrow keys and swipe.
  */
+const props = defineProps({
+    /** Shorter version for use inside another page: no page padding, sub-heading instead of <h1>. */
+    compact: { type: Boolean, default: false },
+});
+
 const AUTOPLAY_MS = 6500;
 
 const { tm, rt, locale } = useI18n();
@@ -56,11 +62,30 @@ const DEFAULT_PORTRAIT = {
     source: 'https://commons.wikimedia.org/wiki/File:Nammalvar.G.jpg',
 };
 const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_image_url } : DEFAULT_PORTRAIT));
+
+// Size variants (home = full hero, compact = in-page promo)
+const sizes = computed(() =>
+    props.compact
+        ? {
+              slide: 'min-h-[440px]',
+              quote: 'text-[1.8rem] sm:text-4xl lg:text-[2.7rem]',
+              titleTa: 'text-[1.6rem] sm:text-3xl lg:text-[2.2rem]',
+              titleEn: 'text-3xl sm:text-4xl lg:text-[2.8rem]',
+              art: 'h-[240px] sm:h-[300px] lg:h-[360px]',
+          }
+        : {
+              slide: 'min-h-[540px]',
+              quote: 'text-[1.95rem] sm:text-5xl lg:text-[3.3rem]',
+              titleTa: 'text-[1.7rem] sm:text-4xl lg:text-[2.6rem]',
+              titleEn: 'text-4xl sm:text-5xl lg:text-[3.4rem]',
+              art: 'h-[260px] sm:h-[340px] lg:h-[440px]',
+          },
+);
 </script>
 
 <template>
     <section
-        class="container-page pt-4"
+        :class="{ 'container-page pt-4': !compact }"
         :aria-label="$t('home.hero.label')"
         aria-roledescription="carousel"
         @mouseenter="paused = true"
@@ -74,15 +99,15 @@ const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_
             <div class="hero-texture pointer-events-none absolute inset-0" aria-hidden="true" />
 
             <Transition name="hero" mode="out-in">
-                <div :key="current" class="relative grid min-h-[540px] items-center gap-6 px-6 pt-10 pb-24 sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+                <div :key="current" :class="sizes.slide" class="relative grid items-center gap-6 px-6 pt-10 pb-24 sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
                     <!-- copy -->
                     <div class="hero-copy relative z-10 max-w-2xl">
                         <template v-if="slides[current].kind === 'quote'">
                             <span class="hero-pill"><AppIcon name="leaf" :size="15" /> {{ $t('home.hero.quoteBadge') }}</span>
-                            <h1 class="font-tamil mt-6 text-[1.95rem] leading-[1.35] font-extrabold sm:text-5xl lg:text-[3.3rem]" lang="ta">
+                            <component :is="compact ? 'h2' : 'h1'" class="font-tamil mt-6 leading-[1.35] font-extrabold" :class="sizes.quote" lang="ta">
                                 <span class="whitespace-nowrap">உழவே துணை –</span><br />
                                 <span class="hero-highlight whitespace-nowrap">உணவே மருந்து</span>
-                            </h1>
+                            </component>
                             <p class="font-tamil mt-6 text-xl font-bold text-brand-100 sm:text-2xl" lang="ta">நஞ்சில்லா உணவு!!! அதுவே நம் கனவு!!!</p>
                             <p class="mt-4 max-w-xl text-base text-white/85 sm:text-lg">{{ $t('home.hero.quoteMeaning') }}</p>
                         </template>
@@ -90,7 +115,7 @@ const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_
                             <span class="hero-pill"><AppIcon :name="slides[current].kind === 'cod' ? 'truck' : 'leaf'" :size="15" /> {{ rt(slides[current].badge) }}</span>
                             <h2
                                 class="mt-6 font-extrabold"
-                                :class="locale === 'ta' ? 'font-tamil text-[1.7rem] leading-[1.4] sm:text-4xl lg:text-[2.6rem]' : 'text-4xl leading-[1.15] sm:text-5xl lg:text-[3.4rem]'"
+                                :class="locale === 'ta' ? ['font-tamil leading-[1.4]', sizes.titleTa] : ['leading-[1.15]', sizes.titleEn]"
                             >
                                 {{ rt(slides[current].title) }}
                                 <span class="hero-highlight">{{ rt(slides[current].highlight) }}</span>
@@ -114,7 +139,7 @@ const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_
                         <img :src="portrait.src" alt="நம்மாழ்வார் — Nammalvar" class="h-full w-full object-cover object-[38%_30%]" />
                     </div>
 
-                    <div v-else class="hero-art relative mx-auto flex h-[260px] w-full max-w-[520px] items-end justify-center sm:h-[340px] lg:h-[440px]" aria-hidden="true">
+                    <div v-else :class="sizes.art" class="hero-art relative mx-auto flex w-full max-w-[520px] items-end justify-center" aria-hidden="true">
                         <div class="absolute inset-x-6 bottom-6 top-10 rounded-full bg-turmeric-400/25 blur-3xl" />
                         <template v-if="slides[current].kind === 'range'">
                             <img src="/images/hero/pouch-karuppu-kavuni-kanji-mix.png" alt="" class="absolute bottom-6 left-[2%] w-[38%] -rotate-[9deg] drop-shadow-2xl" />
