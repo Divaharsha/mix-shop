@@ -11,14 +11,21 @@ import ProductImage from '@/components/shop/ProductImage.vue';
 import AddressBlock from '@/components/shop/AddressBlock.vue';
 import OrderTimeline from '@/components/shop/OrderTimeline.vue';
 import OrderSummary from '@/components/shop/OrderSummary.vue';
+import PaymentProofImage from '@/components/shop/PaymentProofImage.vue';
 import { accountApi } from '@/api/services';
+import { errorMessage } from '@/api/http';
 import { useForm } from '@/composables/useForm';
+import { useRazorpay } from '@/composables/useRazorpay';
+import { useToast } from '@/stores/toast';
 import { useLocaleText } from '@/composables/useLocaleText';
 import { rules } from '@/utils/validators';
 import { formatDate, formatMoney } from '@/utils/format';
 
 const props = defineProps({ orderNumber: { type: String, required: true } });
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+const toast = useToast();
+const razorpay = useRazorpay();
+const paying = ref(false);
 const { tr } = useLocaleText();
 const order = ref(null);
 const notFound = ref(false);
@@ -32,6 +39,24 @@ onMounted(async () => {
         notFound.value = true;
     }
 });
+
+/** Retry a Razorpay UPI payment for this pending order. */
+async function payNow() {
+    paying.value = true;
+    try {
+        const res = await accountApi.orders.pay(props.orderNumber);
+        const result = await razorpay.payOrder(props.orderNumber, res.payment.payload);
+        if (result.status === 'paid') {
+            order.value = result.order;
+            toast.success(t('checkout.paidToast'));
+        }
+    } catch (e) {
+        toast.error(errorMessage(e, t('checkout.payFailed')));
+        order.value = (await accountApi.orders.find(props.orderNumber)).data;
+    } finally {
+        paying.value = false;
+    }
+}
 
 async function cancel() {
     const { ok, result } = await cancelForm.submit((data) => accountApi.orders.cancel(props.orderNumber, data.reason));
@@ -59,7 +84,22 @@ async function cancel() {
                 </div>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-[1fr_300px]">
+            <div v-if="order.can_pay" class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+                <AppIcon name="info" :size="18" class="shrink-0" />
+                <p class="flex-1">{{ $t('account.payPending') }}</p>
+                <button type="button" class="btn-primary btn-sm" :disabled="paying" @click="payNow">{{ paying ? $t('common.loading') : $t('account.payNow', { amount: formatMoney(order.total) }) }}</button>
+            </div>
+            <p v-else-if="order.payment_status === 'verifying' && order.status !== 'cancelled'" class="mb-6 flex items-start gap-2 rounded-xl bg-orange-50 p-4 text-sm text-orange-900">
+                <AppIcon name="info" :size="18" class="mt-0.5 shrink-0" /> {{ $t('upi.verifyingNotice') }}
+            </p>
+            <p v-else-if="order.payment_method === 'upi' && order.payment_status === 'failed'" class="mb-6 flex items-start gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                <AppIcon name="alert" :size="18" class="mt-0.5 shrink-0" /> {{ order.payment_gateway === 'razorpay' ? $t('account.payExpired') : $t('upi.rejectedNotice') }}
+            </p>
+            <p v-else-if="order.payment_status === 'refunded' && order.refund_reference" class="mb-6 flex items-start gap-2 rounded-xl bg-leaf-50 p-4 text-sm text-leaf-800">
+                <AppIcon name="check" :size="18" class="mt-0.5 shrink-0" /> {{ $t('account.refundStarted') }}
+            </p>
+
+            <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
                 <div class="space-y-6">
                     <section class="card divide-y divide-stone-100">
                         <div v-for="item in order.items" :key="item.id" class="flex items-center gap-4 p-4">
@@ -93,6 +133,22 @@ async function cancel() {
                                 <h2 class="text-sm font-semibold text-stone-500 uppercase">{{ $t('account.paymentStatus') }}</h2>
                                 <StatusBadge class="mt-1" :status="order.payment_status" kind="payment" />
                             </div>
+                            <div v-if="order.payment_reference">
+                                <h2 class="text-sm font-semibold text-stone-500 uppercase">{{ order.payment_gateway === 'razorpay' ? $t('account.paymentId') : $t('upi.reference') }}</h2>
+                                <p class="mt-1 font-mono break-all">{{ order.payment_reference }}</p>
+                            </div>
+                            <div v-if="order.refund_reference">
+                                <h2 class="text-sm font-semibold text-stone-500 uppercase">{{ $t('account.refundId') }}</h2>
+                                <p class="mt-1 font-mono break-all">{{ order.refund_reference }}</p>
+                            </div>
+                            <div v-if="order.payment_note">
+                                <h2 class="text-sm font-semibold text-stone-500 uppercase">{{ $t('upi.paymentNote') }}</h2>
+                                <p class="mt-1">{{ order.payment_note }}</p>
+                            </div>
+                            <div v-if="order.has_payment_proof">
+                                <h2 class="mb-1 text-sm font-semibold text-stone-500 uppercase">{{ $t('upi.proof') }}</h2>
+                                <PaymentProofImage :load="() => accountApi.orders.paymentProof(order.order_number)" />
+                            </div>
                             <div v-if="order.notes">
                                 <h2 class="text-sm font-semibold text-stone-500 uppercase">{{ $t('checkout.notes') }}</h2>
                                 <p class="mt-1">{{ order.notes }}</p>
@@ -113,6 +169,7 @@ async function cancel() {
         </template>
 
         <ModalDialog :open="cancelOpen" :title="$t('account.cancelConfirm')" @close="cancelOpen = false">
+            <p v-if="order && order.payment_method === 'upi' && ['verifying', 'paid'].includes(order.payment_status)" class="mb-3 rounded-xl bg-plum-50 p-3 text-sm text-plum-800">{{ $t('upi.cancelRefund') }}</p>
             <BaseInput v-model="cancelForm.data.reason" textarea :label="$t('account.cancelReason')" :error="cancelForm.errors.reason" required maxlength="500" />
             <template #footer>
                 <button type="button" class="btn-outline" @click="cancelOpen = false">{{ $t('common.back') }}</button>

@@ -11,6 +11,13 @@ const routes = [
     { path: '/product/:slug', name: 'product', component: shop('ProductPage'), props: true },
     { path: '/cart', name: 'cart', component: shop('CartPage') },
     { path: '/about', name: 'about', component: shop('AboutPage') },
+    { path: '/contact', name: 'contact', component: shop('ContactPage') },
+    { path: '/policies/:page(shipping|refund|terms|privacy)', name: 'policy', component: shop('PolicyPage'), props: true },
+    // Short, memorable aliases (also what payment providers usually ask for).
+    { path: '/privacy-policy', redirect: { name: 'policy', params: { page: 'privacy' } } },
+    { path: '/terms', redirect: { name: 'policy', params: { page: 'terms' } } },
+    { path: '/refund-policy', redirect: { name: 'policy', params: { page: 'refund' } } },
+    { path: '/shipping-policy', redirect: { name: 'policy', params: { page: 'shipping' } } },
     { path: '/wishlist', name: 'wishlist', component: shop('WishlistPage'), meta: { requiresAuth: true } },
     { path: '/checkout', name: 'checkout', component: shop('CheckoutPage'), meta: { requiresAuth: true } },
     { path: '/order-success/:orderNumber', name: 'order-success', component: shop('OrderSuccessPage'), props: true, meta: { requiresAuth: true } },

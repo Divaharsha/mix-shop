@@ -6,7 +6,6 @@ use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AddressResource;
-use App\Http\Resources\OrderResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +37,7 @@ class CustomerController extends Controller
         return response()->json([
             'data' => new UserResource($customer->loadCount('orders')),
             'addresses' => AddressResource::collection($customer->addresses),
-            'orders' => OrderResource::collection($customer->orders()->withCount('items')->latest('id')->limit(20)->get()),
+            // Orders are loaded page by page from GET /admin/orders?customer_id=…
         ]);
     }
 

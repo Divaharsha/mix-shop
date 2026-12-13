@@ -16,6 +16,7 @@ const colors = {
     shipped: 'bg-indigo-100 text-indigo-800',
     delivered: 'bg-leaf-100 text-leaf-700',
     cancelled: 'bg-red-100 text-red-700',
+    verifying: 'bg-orange-100 text-orange-800',
     paid: 'bg-leaf-100 text-leaf-700',
     failed: 'bg-red-100 text-red-700',
     refunded: 'bg-stone-200 text-stone-700',

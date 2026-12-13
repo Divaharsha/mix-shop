@@ -31,7 +31,8 @@ class DashboardService
             'orders_total' => Order::count(),
             'pending_orders' => Order::where('status', OrderStatus::Pending)->count(),
             'customers' => User::where('role', UserRole::Customer)->count(),
-            'pending_cod_amount' => (float) $valid()->where('payment_status', 'pending')->sum('total'),
+            'pending_cod_amount' => (float) $valid()->where('payment_method', 'cod')->where('payment_status', 'pending')->sum('total'),
+            'upi_to_verify' => Order::where('payment_status', 'verifying')->count(),
             'average_order_value' => round((float) $valid()->avg('total'), 2),
             'reviews' => Review::count(),
         ];

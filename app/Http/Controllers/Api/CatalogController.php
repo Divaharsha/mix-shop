@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Review;
 use App\Services\ReviewService;
+use App\Payments\PaymentGatewayManager;
 use App\Services\SettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CatalogController extends Controller
 {
-    public function settings(SettingService $settings): JsonResponse
+    public function settings(SettingService $settings, PaymentGatewayManager $payments): JsonResponse
     {
-        return response()->json(['data' => $settings->publicSettings()]);
+        $upi = $payments->upiDriver(); // null = coming soon
+
+        return response()->json(['data' => $settings->publicSettings() + [
+            'upi_enabled' => $upi !== null,
+            'upi_driver' => $upi,
+        ]]);
     }
 
     public function categories(): AnonymousResourceCollection

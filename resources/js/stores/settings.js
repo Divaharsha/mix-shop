@@ -12,7 +12,15 @@ export const useSettings = defineStore('settings', {
         free_shipping_threshold: 499,
         cod_enabled: true,
         cod_max_order_value: 5000,
-        upi_enabled: false,
+        cod_areas: '', // local area where COD is offered ('' = everywhere)
+        upi_enabled: false, // from the server's .env (UPI_DRIVER + Razorpay keys), not an admin setting
+        upi_driver: null, // 'razorpay' | 'manual' | null (coming soon)
+        // Business details for the policy / contact pages and footer.
+        store_hours: '',
+        legal_name: '',
+        fssai_number: '',
+        gstin: '',
+        grievance_officer: '',
         hero_image_url: null, // home banner portrait uploaded in Admin → Settings
         categories: [],
     }),

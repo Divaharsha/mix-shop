@@ -93,8 +93,9 @@ class CheckoutTest extends ShopTestCase
             ->assertJsonValidationErrors('payment_method');
     }
 
-    public function test_upi_is_not_available_yet(): void
+    public function test_upi_is_coming_soon_until_configured(): void
     {
+        config(['payments.upi_driver' => 'auto', 'payments.razorpay.key_id' => null, 'payments.razorpay.key_secret' => null]);
         $user = $this->customer();
         $address = $this->addressFor($user);
         $this->actingAsUser($user)->postJson('/api/cart', ['variant_id' => $this->variant()->id, 'quantity' => 1]);
@@ -103,8 +104,11 @@ class CheckoutTest extends ShopTestCase
             ->assertJsonFragment(['method' => 'cod', 'available' => true])
             ->assertJsonFragment(['method' => 'upi', 'available' => false]);
 
+        $this->getJson('/api/checkout/upi')->assertUnprocessable();
+
         $this->postJson('/api/checkout', ['address_id' => $address->id, 'payment_method' => 'upi'])
             ->assertJsonValidationErrors('payment_method');
+        $this->assertSame(0, Order::count());
     }
 
     public function test_inactive_product_cannot_be_added_to_cart(): void

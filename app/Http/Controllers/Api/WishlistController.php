@@ -17,7 +17,7 @@ class WishlistController extends Controller
 
         return ProductResource::collection(
             $request->user()->wishlistProducts()->active()->with(['category', 'variants'])
-                ->orderByPivot('created_at', 'desc')->get()
+                ->orderByPivot('created_at', 'desc')->paginate(12)
         );
     }
 

@@ -234,7 +234,7 @@ watch(maxQty, (m) => { if (qty.value > m) qty.value = Math.max(1, m); });
             <!-- Reviews -->
             <section id="reviews" class="mt-14 scroll-mt-32">
                 <h2 class="section-title mb-6">{{ $t('product.reviews') }}</h2>
-                <div class="grid gap-8 lg:grid-cols-[300px_1fr]">
+                <div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
                     <div class="card h-fit p-6">
                         <p class="text-4xl font-bold">{{ product.avg_rating || '–' }}</p>
                         <StarRating :value="product.avg_rating" :size="20" class="mt-1" />

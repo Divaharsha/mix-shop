@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
@@ -8,7 +8,9 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import AddressBlock from '@/components/shop/AddressBlock.vue';
 import OrderTimeline from '@/components/shop/OrderTimeline.vue';
 import OrderSummary from '@/components/shop/OrderSummary.vue';
+import PaymentProofImage from '@/components/shop/PaymentProofImage.vue';
 import { adminApi } from '@/api/services';
+import { useConfirm } from '@/stores/confirm';
 import { errorMessage } from '@/api/http';
 import { useForm } from '@/composables/useForm';
 import { useLocaleText } from '@/composables/useLocaleText';
@@ -19,6 +21,7 @@ const props = defineProps({ orderNumber: { type: String, required: true } });
 const { t, locale } = useI18n();
 const { tr } = useLocaleText();
 const toast = useToast();
+const confirm = useConfirm();
 const order = ref(null);
 const statusForm = useForm({ status: '', note: '' });
 
@@ -30,9 +33,35 @@ onMounted(async () => {
     }
 });
 
+const paymentForm = useForm({ note: '' });
+const isOnline = computed(() => order.value?.payment_gateway === 'razorpay');
+
+/** A UPI order can't move forward until its payment is verified (cancelling is always possible). */
+const nextStatuses = computed(() => {
+    const o = order.value;
+    if (!o) return [];
+    return o.payment_method === 'upi' && o.payment_status !== 'paid' ? o.next_statuses.filter((s) => s === 'cancelled') : o.next_statuses;
+});
+
 function setOrder(o) {
     order.value = o;
-    statusForm.reset({ status: o.next_statuses[0] || '', note: '' });
+    statusForm.reset({ status: nextStatuses.value[0] || '', note: '' });
+    paymentForm.reset({ note: '' });
+}
+
+async function reviewPayment(action) {
+    paymentForm.clearErrors();
+    if (action === 'reject' && paymentForm.data.note.trim().length < 3) {
+        paymentForm.errors.note = t('upi.rejectReasonRequired');
+        return;
+    }
+    const key = action === 'refund' && isOnline.value ? 'refundOnline' : action;
+    if (!(await confirm.ask(t(`upi.confirm.${key}`, { amount: formatMoney(order.value.total) }), { danger: action === 'reject' || key === 'refundOnline' }))) return;
+    const { ok, result } = await paymentForm.submit(
+        (d) => adminApi.orders.reviewPayment(props.orderNumber, action, d.note.trim() || null),
+        { validateFirst: false },
+    );
+    if (ok) setOrder(result.data);
 }
 
 async function updateStatus() {
@@ -69,7 +98,7 @@ const print = () => window.print();
                 </div>
             </div>
 
-            <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
+            <div class="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <div class="space-y-6">
                     <section class="card overflow-x-auto">
                         <table class="table-base">
@@ -105,14 +134,60 @@ const print = () => window.print();
                 </div>
 
                 <div class="space-y-6 print:hidden">
+                    <!-- UPI payment verification -->
+                    <section v-if="order.payment_method === 'upi'" class="card p-5" :class="{ 'ring-2 ring-orange-300': order.payment_actions.length }">
+                        <h2 class="mb-1 flex items-center gap-2 font-semibold"><AppIcon :name="isOnline ? 'shield' : 'qr'" :size="18" class="text-plum-600" /> {{ isOnline ? $t('upi.onlineTitle') : $t('upi.verifyTitle') }}</h2>
+                        <p class="mb-4 text-sm text-stone-500">{{ isOnline ? $t('upi.onlineHint') : $t('upi.verifyHint', { amount: formatMoney(order.total) }) }}</p>
+
+                        <div class="flex gap-4">
+                            <PaymentProofImage v-if="order.has_payment_proof" :key="order.order_number" :load="() => adminApi.orders.paymentProof(order.order_number)" :title="`${$t('upi.proof')} · ${order.order_number}`" />
+                            <dl class="min-w-0 flex-1 space-y-2 text-sm">
+                                <div><dt class="text-xs text-stone-500 uppercase">{{ $t('upi.expected') }}</dt><dd class="text-lg font-bold">{{ formatMoney(order.total) }}</dd></div>
+                                <div><dt class="text-xs text-stone-500 uppercase">{{ isOnline ? $t('account.paymentId') : $t('upi.reference') }}</dt><dd class="font-mono break-all">{{ order.payment_reference || '—' }}</dd></div>
+                                <div v-if="order.refund_reference"><dt class="text-xs text-stone-500 uppercase">{{ $t('account.refundId') }}</dt><dd class="font-mono break-all">{{ order.refund_reference }}</dd></div>
+                                <div v-if="order.refunded_at"><dt class="text-xs text-stone-500 uppercase">{{ $t('upi.refundedAt') }}</dt><dd>{{ formatDate(order.refunded_at, locale, true) }}</dd></div>
+                                <div><dt class="text-xs text-stone-500 uppercase">{{ $t('account.paymentStatus') }}</dt><dd><StatusBadge :status="order.payment_status" kind="payment" /></dd></div>
+                                <div v-if="order.payment_note"><dt class="text-xs text-stone-500 uppercase">{{ $t('upi.paymentNote') }}</dt><dd>{{ order.payment_note }}</dd></div>
+                                <div v-if="order.payment_verified_at"><dt class="text-xs text-stone-500 uppercase">{{ isOnline ? $t('upi.paidAt') : $t('upi.reviewedAt') }}</dt><dd>{{ formatDate(order.payment_verified_at, locale, true) }}</dd></div>
+                            </dl>
+                        </div>
+
+                        <div v-if="order.similar_payments?.length" class="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                            <p class="flex items-center gap-1.5 font-semibold"><AppIcon name="alert" :size="16" /> {{ $t('upi.similarTitle') }}</p>
+                            <ul class="mt-1 space-y-0.5">
+                                <li v-for="s in order.similar_payments" :key="s.order_number">
+                                    <RouterLink :to="{ name: 'admin.order', params: { orderNumber: s.order_number } }" class="font-mono underline">{{ s.order_number }}</RouterLink>
+                                    — {{ $t(`upi.similar.${s.reason}`) }}
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div v-if="order.payment_actions.length" class="mt-4 space-y-3 border-t border-stone-100 pt-4">
+                            <p v-if="isOnline" class="rounded-xl bg-plum-50 p-3 text-xs text-plum-800">{{ $t('upi.refundOnlineHint') }}</p>
+                            <BaseInput v-model="paymentForm.data.note" textarea :rows="2" :label="$t('upi.reviewNote')" :placeholder="order.payment_actions.includes('refund') ? $t('upi.refundPlaceholder') : $t('upi.rejectPlaceholder')" :error="paymentForm.errors.note" maxlength="500" />
+                            <div class="grid gap-2">
+                                <button v-if="order.payment_actions.includes('approve')" type="button" class="btn-primary w-full" :disabled="paymentForm.submitting" @click="reviewPayment('approve')">
+                                    <AppIcon name="check" :size="16" /> {{ $t('upi.approve') }}
+                                </button>
+                                <button v-if="order.payment_actions.includes('reject')" type="button" class="btn-danger w-full" :disabled="paymentForm.submitting" @click="reviewPayment('reject')">
+                                    <AppIcon name="x" :size="16" /> {{ $t('upi.reject') }}
+                                </button>
+                                <button v-if="order.payment_actions.includes('refund')" type="button" class="btn-outline w-full" :disabled="paymentForm.submitting" @click="reviewPayment('refund')">
+                                    <AppIcon name="cash" :size="16" /> {{ isOnline ? $t('upi.refundOnline', { amount: formatMoney(order.total) }) : $t('upi.markRefunded') }}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="card p-5">
                         <h2 class="mb-4 font-semibold">{{ $t('admin.updateStatus') }}</h2>
                         <p v-if="!order.next_statuses.length" class="text-sm text-stone-500">{{ $t('admin.noNextStatus') }}</p>
-                        <form v-else class="space-y-3" novalidate @submit.prevent="updateStatus">
+                        <p v-else-if="nextStatuses.length < order.next_statuses.length" class="mb-3 rounded-xl bg-orange-50 p-3 text-xs text-orange-900">{{ isOnline ? $t('upi.awaitingPayment') : $t('upi.verifyBeforeStatus') }}</p>
+                        <form v-if="nextStatuses.length" class="space-y-3" novalidate @submit.prevent="updateStatus">
                             <div>
                                 <label class="label">{{ $t('admin.moveTo') }}</label>
                                 <div class="flex flex-wrap gap-2">
-                                    <label v-for="s in order.next_statuses" :key="s" class="cursor-pointer rounded-xl border-2 px-3 py-1.5 text-sm font-semibold" :class="statusForm.data.status === s ? (s === 'cancelled' ? 'border-red-500 bg-red-50 text-red-700' : 'border-brand-600 bg-brand-50 text-brand-700') : 'border-stone-200'">
+                                    <label v-for="s in nextStatuses" :key="s" class="cursor-pointer rounded-xl border-2 px-3 py-1.5 text-sm font-semibold" :class="statusForm.data.status === s ? (s === 'cancelled' ? 'border-red-500 bg-red-50 text-red-700' : 'border-brand-600 bg-brand-50 text-brand-700') : 'border-stone-200'">
                                         <input v-model="statusForm.data.status" type="radio" :value="s" class="sr-only" /> {{ $t(`status.${s}`) }}
                                     </label>
                                 </div>

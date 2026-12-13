@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import StatusBadge from '@/components/ui/StatusBadge.vue';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
 import AddressBlock from '@/components/shop/AddressBlock.vue';
 import OrderSummary from '@/components/shop/OrderSummary.vue';
@@ -12,6 +13,11 @@ const props = defineProps({ orderNumber: { type: String, required: true } });
 const { tr } = useLocaleText();
 const order = ref(null);
 const failed = ref(false);
+const isUpi = computed(() => order.value?.payment_method === 'upi');
+/** Copy variant: 'online' (Razorpay, already paid), 'upi' (screenshot awaiting check) or '' (COD). */
+const variant = computed(() => (!isUpi.value ? '' : order.value.payment_gateway === 'razorpay' ? 'online' : 'upi'));
+const subtitleKey = computed(() => (variant.value ? `success.${variant.value}Subtitle` : 'success.subtitle'));
+const stepsKey = computed(() => (variant.value ? `success.${variant.value}Steps` : 'success.steps'));
 
 onMounted(async () => {
     try {
@@ -31,10 +37,11 @@ onMounted(async () => {
                     <AppIcon name="check" :size="40" />
                 </div>
                 <h1 class="mt-6 text-2xl font-bold sm:text-3xl">{{ $t('success.title') }}</h1>
-                <p class="mt-2 text-stone-600">{{ $t('success.subtitle') }}</p>
+                <p class="mt-2 text-stone-600">{{ $t(subtitleKey) }}</p>
                 <div class="mt-6 inline-flex flex-col rounded-2xl bg-white px-6 py-3 shadow-sm sm:flex-row sm:gap-8">
                     <div><p class="text-xs text-stone-500">{{ $t('success.orderNumber') }}</p><p class="font-mono text-lg font-bold text-brand-700">{{ orderNumber }}</p></div>
-                    <div v-if="order"><p class="text-xs text-stone-500">{{ $t('success.amountToPay') }}</p><p class="text-lg font-bold">{{ formatMoney(order.total) }}</p></div>
+                    <div v-if="order"><p class="text-xs text-stone-500">{{ isUpi ? $t('success.amountPaid') : $t('success.amountToPay') }}</p><p class="text-lg font-bold">{{ formatMoney(order.total) }}</p></div>
+                    <div v-if="isUpi"><p class="text-xs text-stone-500">{{ $t('account.paymentStatus') }}</p><StatusBadge class="mt-1" :status="order.payment_status" kind="payment" /></div>
                 </div>
             </div>
 
@@ -57,7 +64,7 @@ onMounted(async () => {
                     <div>
                         <h2 class="mb-3 font-semibold">{{ $t('success.whatsNext') }}</h2>
                         <ol class="space-y-2 text-sm text-stone-600">
-                            <li v-for="(step, i) in $tm('success.steps')" :key="i" class="flex gap-2">
+                            <li v-for="(step, i) in $tm(stepsKey)" :key="i" class="flex gap-2">
                                 <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-plum-100 text-xs font-bold text-plum-700">{{ i + 1 }}</span>
                                 {{ $rt(step) }}
                             </li>

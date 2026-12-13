@@ -1,6 +1,6 @@
 <template>
     <div class="container-page py-12">
-        <div class="grid items-center gap-10 lg:grid-cols-[1fr_380px]">
+        <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div>
                 <h1 class="section-title">{{ $t('about.title') }}</h1>
                 <p class="mt-5 text-lg text-stone-700">{{ $t('about.lead') }}</p>

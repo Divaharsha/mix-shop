@@ -17,8 +17,9 @@ const links = [
 </script>
 
 <template>
-    <div class="container-page grid gap-6 py-8 lg:grid-cols-[240px_1fr]">
-        <aside class="lg:sticky lg:top-32 lg:self-start">
+    <!-- minmax(0,1fr) + min-w-0: the scrollable mobile menu must not widen the page (it pushed the layout past the footer) -->
+    <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-6 py-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <aside class="min-w-0 lg:sticky lg:top-32 lg:self-start">
             <div class="card p-4">
                 <div class="mb-4 flex items-center gap-3 border-b border-stone-100 pb-4">
                     <div class="grid h-11 w-11 place-items-center rounded-full bg-brand-100 font-bold text-brand-700">{{ auth.user?.name?.charAt(0) }}</div>

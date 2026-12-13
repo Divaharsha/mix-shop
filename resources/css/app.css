@@ -12,6 +12,8 @@
     --color-brand-50: #fdf2f6;
     --color-brand-100: #fbe3ec;
     --color-brand-200: #f5bdd1;
+    --color-brand-300: #ee8fb0;
+    --color-brand-400: #e45386;
     --color-brand-500: #d81b5c;
     --color-brand-600: #b8174e;
     --color-brand-700: #931540;
@@ -19,15 +21,23 @@
 
     --color-plum-50: #f6f1fa;
     --color-plum-100: #ece0f5;
+    --color-plum-200: #d9c2ea;
+    --color-plum-300: #bf9bdb;
+    --color-plum-400: #9467b9;
     --color-plum-500: #6a3593;
     --color-plum-600: #5a2c80;
     --color-plum-700: #4a2468;
+    --color-plum-800: #3b1d53;
 
     --color-leaf-50: #f1f7ea;
     --color-leaf-100: #dfeccf;
+    --color-leaf-200: #c3dca7;
+    --color-leaf-300: #9fc576;
     --color-leaf-500: #5a8a2f;
     --color-leaf-600: #4a7425;
     --color-leaf-700: #3a5c1d;
+    --color-leaf-800: #2f4a18;
+    --color-leaf-900: #233812;
 
     --color-turmeric-100: #fdf0cc;
     --color-turmeric-400: #f2b630;

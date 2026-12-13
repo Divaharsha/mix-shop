@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\WishlistController;
+use App\Http\Controllers\RazorpayWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,6 +22,9 @@ Route::get('categories', [CatalogController::class, 'categories']);
 Route::get('products', [CatalogController::class, 'products']);
 Route::get('products/{slug}', [CatalogController::class, 'product']);
 Route::get('products/{slug}/reviews', [CatalogController::class, 'reviews']);
+
+// Razorpay server-to-server events (authenticated by the webhook signature, not a user token).
+Route::post('webhooks/razorpay', RazorpayWebhookController::class)->middleware('throttle:120,1')->name('webhooks.razorpay');
 
 /*
 | Auth
@@ -50,6 +54,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('products/{product}/reviews', [ReviewController::class, 'store'])->whereNumber('product');
 
     Route::get('checkout/options', [CheckoutController::class, 'options']);
+    Route::get('checkout/upi', [CheckoutController::class, 'upi']);
+    Route::post('checkout/razorpay/verify', [CheckoutController::class, 'verifyRazorpay'])->middleware('throttle:20,1');
     Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1');
 
     Route::prefix('account')->group(function () {
@@ -59,7 +65,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::apiResource('addresses', AddressController::class)->except('show');
         Route::get('orders', [OrderController::class, 'index']);
         Route::get('orders/{order}', [OrderController::class, 'show']);
+        Route::get('orders/{order}/payment-proof', [OrderController::class, 'paymentProof']);
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+        Route::post('orders/{order}/pay', [OrderController::class, 'pay'])->middleware('throttle:20,1');
         Route::get('reviews', [ReviewController::class, 'mine']);
     });
 
@@ -75,6 +83,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('orders', [Admin\OrderController::class, 'index']);
         Route::get('orders/{order}', [Admin\OrderController::class, 'show']);
         Route::patch('orders/{order}/status', [Admin\OrderController::class, 'updateStatus']);
+        Route::get('orders/{order}/payment-proof', [Admin\OrderController::class, 'paymentProof']);
+        Route::post('orders/{order}/payment', [Admin\OrderController::class, 'reviewPayment']);
         Route::get('customers', [Admin\CustomerController::class, 'index']);
         Route::get('customers/{customer}', [Admin\CustomerController::class, 'show']);
         Route::patch('customers/{customer}/toggle', [Admin\CustomerController::class, 'toggleActive']);
@@ -85,5 +95,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::put('settings', [Admin\SettingController::class, 'update']);
         Route::post('settings/hero-image', [Admin\SettingController::class, 'heroImage']);
         Route::delete('settings/hero-image', [Admin\SettingController::class, 'removeHeroImage']);
+        Route::post('settings/upi-qr', [Admin\SettingController::class, 'upiQrImage']);
+        Route::delete('settings/upi-qr', [Admin\SettingController::class, 'removeUpiQrImage']);
     });
 });

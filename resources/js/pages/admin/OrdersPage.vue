@@ -10,7 +10,7 @@ import { formatDate, formatMoney } from '@/utils/format';
 
 const { locale } = useI18n();
 const STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
-const list = useResourceList(adminApi.orders, { status: '', search: '', from: '', to: '' });
+const list = useResourceList(adminApi.orders, { status: '', payment_status: '', search: '', from: '', to: '' });
 </script>
 
 <template>
@@ -27,6 +27,14 @@ const list = useResourceList(adminApi.orders, { status: '', search: '', from: ''
                 @click="list.filters.status = s; list.apply()"
             >
                 {{ s ? $t(`status.${s}`) : $t('common.all') }}
+            </button>
+            <button
+                type="button"
+                class="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium"
+                :class="list.filters.payment_status === 'verifying' ? 'border-orange-500 bg-orange-500 text-white' : 'border-orange-300 bg-orange-50 text-orange-800'"
+                @click="list.filters.payment_status = list.filters.payment_status === 'verifying' ? '' : 'verifying'; list.apply()"
+            >
+                <AppIcon name="qr" :size="14" /> {{ $t('upi.toVerify') }}
             </button>
         </div>
 

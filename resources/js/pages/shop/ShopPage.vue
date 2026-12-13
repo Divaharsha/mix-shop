@@ -79,7 +79,7 @@ watch(query, load, { immediate: true });
             </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[250px_1fr]">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
             <!-- Filters -->
             <aside class="space-y-6 lg:block" :class="showFilters ? 'block' : 'hidden'">
                 <div class="card p-5">

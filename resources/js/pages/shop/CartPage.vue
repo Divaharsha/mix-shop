@@ -41,7 +41,7 @@ async function remove(item) {
             <RouterLink :to="{ name: 'shop' }" class="btn-primary">{{ $t('cart.continue') }}</RouterLink>
         </EmptyState>
 
-        <div v-else class="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div class="space-y-3">
                 <p v-if="cart.hasIssues" class="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
                     <AppIcon name="alert" :size="18" /> {{ $t('cart.issuesWarning') }}

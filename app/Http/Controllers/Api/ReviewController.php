@@ -19,7 +19,7 @@ class ReviewController extends Controller
     public function mine(Request $request): AnonymousResourceCollection
     {
         return ReviewResource::collection(
-            $request->user()->reviews()->with(['product', 'user'])->latest()->get()
+            $request->user()->reviews()->with(['product', 'user'])->latest()->paginate(10)
         );
     }
 

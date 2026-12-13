@@ -54,14 +54,21 @@ const onTouchEnd = (e) => {
     touchX = null;
 };
 
-// Default portrait of Nammalvar (Wikimedia Commons, CC BY-SA 3.0 — attribution shown on the slide).
-// An image uploaded in Admin → Settings replaces it (and the credit, since it is then the shop's own).
+// Default portrait: Wikimedia Commons photo of Nammalvar (CC BY-SA 3.0, credit shown on the slide),
+// faded and colour-graded into the green slogan backdrop.
+// An image uploaded in Admin → Settings replaces it. A PNG/WebP with a transparent background sits on the
+// green backdrop like the default; an ordinary photo is faded into it instead.
 const DEFAULT_PORTRAIT = {
     src: '/images/hero/nammalvar.jpg',
+    cutout: false,
     credit: 'Photo: Voiceoftamil, CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:Nammalvar.G.jpg',
 };
-const portrait = computed(() => (settings.hero_image_url ? { src: settings.hero_image_url } : DEFAULT_PORTRAIT));
+const portrait = computed(() =>
+    settings.hero_image_url
+        ? { src: settings.hero_image_url, cutout: /\.(png|webp)(\?|$)/i.test(settings.hero_image_url) }
+        : DEFAULT_PORTRAIT,
+);
 
 // Size variants (home = full hero, compact = in-page promo)
 const sizes = computed(() =>
@@ -72,6 +79,8 @@ const sizes = computed(() =>
               titleTa: 'text-[1.6rem] sm:text-3xl lg:text-[2.2rem]',
               titleEn: 'text-3xl sm:text-4xl lg:text-[2.8rem]',
               art: 'h-[240px] sm:h-[300px] lg:h-[360px]',
+              pad: 'px-6 sm:px-12',
+              bleed: '-mx-6 sm:-mx-12',
           }
         : {
               slide: 'min-h-[540px]',
@@ -79,13 +88,15 @@ const sizes = computed(() =>
               titleTa: 'text-[1.7rem] sm:text-4xl lg:text-[2.6rem]',
               titleEn: 'text-4xl sm:text-5xl lg:text-[3.4rem]',
               art: 'h-[260px] sm:h-[340px] lg:h-[440px]',
+              // full-width band, copy lined up with the page container (max-w-7xl)
+              pad: 'px-4 sm:px-6 lg:pr-8 lg:pl-[max(2rem,calc((100%_-_80rem)/2_+_2rem))]',
+              bleed: '-mx-4 sm:-mx-6',
           },
 );
 </script>
 
 <template>
     <section
-        :class="{ 'container-page pt-4': !compact }"
         :aria-label="$t('home.hero.label')"
         aria-roledescription="carousel"
         @mouseenter="paused = true"
@@ -95,11 +106,14 @@ const sizes = computed(() =>
         @keydown.left="navigate(prev)"
         @keydown.right="navigate(next)"
     >
-        <div class="hero-bg relative overflow-hidden rounded-[28px] text-white shadow-xl" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+        <div class="hero-bg relative overflow-hidden text-white" :class="compact ? 'rounded-[28px] shadow-xl' : 'w-full'" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+            <Transition name="hero-fade">
+                <div v-if="slides[current].kind === 'quote'" class="hero-green pointer-events-none absolute inset-0" aria-hidden="true" />
+            </Transition>
             <div class="hero-texture pointer-events-none absolute inset-0" aria-hidden="true" />
 
             <Transition name="hero" mode="out-in">
-                <div :key="current" :class="sizes.slide" class="relative grid items-center gap-6 px-6 pt-10 pb-24 sm:px-12 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+                <div :key="current" :class="[sizes.slide, sizes.pad]" class="relative grid items-center gap-6 pt-10 pb-24 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
                     <!-- copy -->
                     <div class="hero-copy relative z-10 max-w-2xl">
                         <template v-if="slides[current].kind === 'quote'">
@@ -108,7 +122,7 @@ const sizes = computed(() =>
                                 <span class="whitespace-nowrap">உழவே துணை –</span><br />
                                 <span class="hero-highlight whitespace-nowrap">உணவே மருந்து</span>
                             </component>
-                            <p class="font-tamil mt-6 text-xl font-bold text-brand-100 sm:text-2xl" lang="ta">நஞ்சில்லா உணவு!!! அதுவே நம் கனவு!!!</p>
+                            <p class="font-tamil mt-6 text-xl font-bold text-turmeric-100 sm:text-2xl" lang="ta">நஞ்சில்லா உணவு!!! அதுவே நம் கனவு!!!</p>
                             <p class="mt-4 max-w-xl text-base text-white/85 sm:text-lg">{{ $t('home.hero.quoteMeaning') }}</p>
                         </template>
                         <template v-else>
@@ -133,10 +147,17 @@ const sizes = computed(() =>
 
                     <!-- visual: Nammalvar portrait bleeding off the right edge on the slogan slide -->
                     <div
-                        v-if="slides[current].kind === 'quote'"
-                        class="hero-art hero-portrait relative -mx-6 -mb-24 h-[300px] sm:-mx-12 sm:h-[380px] lg:absolute lg:inset-y-0 lg:right-0 lg:m-0 lg:h-auto lg:w-[58%]"
+                        v-if="slides[current].kind === 'quote' && portrait.cutout"
+                        class="hero-art relative -mb-24 flex h-[320px] justify-center sm:h-[400px] lg:absolute lg:inset-y-0 lg:right-[4%] lg:m-0 lg:h-auto lg:w-[min(46%,640px)] lg:justify-end"
                     >
-                        <img :src="portrait.src" alt="நம்மாழ்வார் — Nammalvar" class="h-full w-full object-cover object-[38%_30%]" />
+                        <img :src="portrait.src" alt="நம்மாழ்வார் — Nammalvar" class="hero-cutout h-full w-auto max-w-none object-contain object-bottom lg:pt-6" />
+                    </div>
+                    <div
+                        v-else-if="slides[current].kind === 'quote'"
+                        class="hero-art hero-portrait relative -mb-24 h-[300px] sm:h-[380px] lg:absolute lg:inset-y-0 lg:right-0 lg:m-0 lg:h-auto lg:w-[min(58%,880px)]"
+                        :class="sizes.bleed"
+                    >
+                        <img :src="portrait.src" alt="நம்மாழ்வார் — Nammalvar" class="hero-photo h-full w-full object-cover object-[38%_30%]" />
                     </div>
 
                     <div v-else :class="sizes.art" class="hero-art relative mx-auto flex w-full max-w-[520px] items-end justify-center" aria-hidden="true">
@@ -162,13 +183,22 @@ const sizes = computed(() =>
             </Transition>
 
             <!-- licence credit for the default Commons photo (CC BY-SA requires attribution) -->
-            <a
-                v-if="slides[current].kind === 'quote' && portrait.credit"
-                :href="portrait.source"
-                target="_blank"
-                rel="noopener"
-                class="absolute right-4 bottom-2 z-20 text-[10px] text-white/70 hover:text-white hover:underline"
-            >{{ portrait.credit }}</a>
+            <!-- kept out of the picture: a small (i) that reveals the credit on hover / focus / tap -->
+            <div v-if="slides[current].kind === 'quote' && portrait.credit" class="group absolute right-3 bottom-3 z-20 flex items-center gap-2">
+                <a
+                    :href="portrait.source"
+                    target="_blank"
+                    rel="noopener"
+                    class="pointer-events-none rounded-full bg-black/55 px-2.5 py-1 text-[11px] text-white opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                >{{ portrait.credit }}</a>
+                <button
+                    type="button"
+                    class="grid h-6 w-6 place-items-center rounded-full bg-black/25 text-white/70 hover:text-white focus-visible:outline-2 focus-visible:outline-turmeric-400"
+                    :aria-label="portrait.credit"
+                >
+                    <AppIcon name="info" :size="14" />
+                </button>
+            </div>
 
             <!-- controls -->
             <div class="absolute inset-x-0 bottom-6 z-20 flex items-center justify-center gap-4">
@@ -203,17 +233,54 @@ const sizes = computed(() =>
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
 }
+/* warm, slightly earthy grade so the photo's field and sky sit in the green banner */
+.hero-photo {
+    filter: saturate(1.08) contrast(1.04) sepia(0.12);
+}
+.hero-portrait::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    /* pale sky → soft leaf green; field deepened to match the backdrop */
+    background:
+        linear-gradient(to bottom, rgba(110, 150, 50, 0.55) 0%, rgba(110, 150, 50, 0.25) 35%, transparent 55%),
+        linear-gradient(to top, rgba(60, 90, 20, 0.35), transparent 50%);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
 .hero-portrait::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(44, 22, 64, 0.55), transparent 35%);
+    z-index: 2;
+    background: linear-gradient(to top, rgba(30, 44, 14, 0.6), transparent 38%);
     pointer-events: none;
+}
+/* slogan slide: earthy painted-canvas green (dark soil on the text side, leaf green behind the portrait) */
+.hero-green {
+    background:
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 7px, rgba(255, 255, 255, 0.03) 7px 8px, transparent 8px 13px),
+        radial-gradient(ellipse 45% 70% at 76% 45%, rgba(132, 176, 52, 0.55), transparent 70%),
+        linear-gradient(90deg, #22200f 0%, #2b3412 28%, #3f5a17 52%, #557a1f 75%, #4c6e1b 100%);
+}
+.hero-cutout {
+    filter: drop-shadow(0 18px 40px rgba(18, 28, 6, 0.45));
+}
+.hero-fade-enter-active,
+.hero-fade-leave-active {
+    transition: opacity 0.45s ease;
+}
+.hero-fade-enter-from,
+.hero-fade-leave-to {
+    opacity: 0;
 }
 @media (min-width: 1024px) {
     .hero-portrait {
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%);
-        mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%), linear-gradient(to bottom, transparent 0%, #000 22%);
+        -webkit-mask-composite: source-in;
+        mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 36%), linear-gradient(to bottom, transparent 0%, #000 22%);
+        mask-composite: intersect;
     }
 }
 .hero-texture {

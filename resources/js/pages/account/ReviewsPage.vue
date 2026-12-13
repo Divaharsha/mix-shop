@@ -1,9 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import StarRating from '@/components/ui/StarRating.vue';
+import PaginationBar from '@/components/ui/PaginationBar.vue';
 import { reviewApi } from '@/api/services';
 import { useLocaleText } from '@/composables/useLocaleText';
 import { formatDate } from '@/utils/format';
@@ -11,10 +12,15 @@ import { formatDate } from '@/utils/format';
 const { locale } = useI18n();
 const { tr } = useLocaleText();
 const reviews = ref(null);
+const meta = ref(null);
+const page = ref(1);
 
-onMounted(async () => {
-    reviews.value = (await reviewApi.mine()).data;
-});
+watch(page, async () => {
+    reviews.value = null;
+    const res = await reviewApi.mine(page.value);
+    reviews.value = res.data;
+    meta.value = res.meta;
+}, { immediate: true });
 </script>
 
 <template>
@@ -32,6 +38,7 @@ onMounted(async () => {
                 <p v-if="r.title" class="mt-2 font-medium">{{ r.title }}</p>
                 <p v-if="r.comment" class="mt-1 text-stone-600">{{ r.comment }}</p>
             </article>
+            <PaginationBar :meta="meta" @change="(p) => (page = p)" />
         </div>
     </div>
 </template>

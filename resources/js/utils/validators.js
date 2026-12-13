@@ -20,7 +20,9 @@ export const rules = {
     max: (max) => (v) => (isEmpty(v) || Number(v) <= max ? null : ['validation.max', { max }]),
     number: () => (v) => (isEmpty(v) || !Number.isNaN(Number(v)) ? null : ['validation.number']),
     password: () => (v) => (isEmpty(v) || (String(v).length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v)) ? null : ['validation.password']),
-    sameAs: (field) => (v, form) => (v === form[field] ? null : ['validation.match']),
+    /** Any pattern check; `key` is the i18n message key. */
+    pattern: (re, key) => (v) => (isEmpty(v) || re.test(String(v).trim()) ? null : [key]),
+    sameAs:(field) => (v, form) => (v === form[field] ? null : ['validation.match']),
 };
 
 /** Common rule sets reused across forms. */

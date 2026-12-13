@@ -24,9 +24,27 @@ class SettingService
         'free_shipping_threshold' => ['float', 499],
         'cod_enabled' => ['bool', true],
         'cod_max_order_value' => ['float', 5000],
-        'upi_enabled' => ['bool', false],
+        // Local area where COD is offered (pincodes, prefixes like 625*, or district/city names). Empty = everywhere.
+        'cod_areas' => ['string', ''],
+        // Merchant UPI ID (VPA) — the checkout QR is generated from it with the order amount filled in.
+        'upi_id' => ['string', ''],
+        'upi_payee_name' => ['string', ''],
+        // Optional QR image downloaded from the merchant's bank / GPay / PhonePe Business app (public disk).
+        'upi_qr_image' => ['string', ''],
         // Home banner portrait (e.g. Nammalvar) shown beside the slogan; path on the public disk.
         'hero_image' => ['string', ''],
+        // Business details shown on the policy and contact pages (required by payment providers and Indian e-commerce rules).
+        'store_hours' => ['string', 'Mon – Sat, 9:30 AM – 6:30 PM'],
+        'legal_name' => ['string', ''],
+        'fssai_number' => ['string', ''],
+        'gstin' => ['string', ''],
+        'grievance_officer' => ['string', ''],
+    ];
+
+    /** Uploadable images: setting key => folder on the public disk. */
+    public const IMAGES = [
+        'hero_image' => 'banners',
+        'upi_qr_image' => 'payments',
     ];
 
     public function all(): array
@@ -64,13 +82,28 @@ class SettingService
     {
         return array_intersect_key($this->all(), array_flip([
             'store_name', 'store_phone', 'store_email', 'store_address',
-            'shipping_fee', 'free_shipping_threshold', 'cod_enabled', 'cod_max_order_value', 'upi_enabled',
+            'shipping_fee', 'free_shipping_threshold', 'cod_enabled', 'cod_max_order_value', 'cod_areas',
+            'store_hours', 'legal_name', 'fssai_number', 'gstin', 'grievance_officer',
         ])) + ['hero_image_url' => $this->heroImageUrl()];
+    }
+
+    /** Everything for the admin settings screen, including image URLs. */
+    public function forAdmin(): array
+    {
+        return $this->all() + [
+            'hero_image_url' => $this->heroImageUrl(),
+            'upi_qr_image_url' => $this->imageUrl('upi_qr_image'),
+        ];
     }
 
     public function heroImageUrl(): ?string
     {
-        $path = $this->get('hero_image');
+        return $this->imageUrl('hero_image');
+    }
+
+    public function imageUrl(string $key): ?string
+    {
+        $path = $this->get($key);
 
         return $path ? Storage::disk('public')->url($path) : null;
     }
@@ -78,13 +111,20 @@ class SettingService
     /** Replace (or with null, remove) the home banner portrait. */
     public function replaceHeroImage(?UploadedFile $file): array
     {
-        $old = $this->get('hero_image');
-        $this->update(['hero_image' => $file ? $file->store('banners', 'public') : '']);
+        return $this->replaceImage('hero_image', $file);
+    }
+
+    /** Replace (or with null, remove) one of the uploadable setting images. */
+    public function replaceImage(string $key, ?UploadedFile $file): array
+    {
+        $folder = self::IMAGES[$key] ?? throw new \InvalidArgumentException("[$key] is not an image setting.");
+        $old = $this->get($key);
+        $this->update([$key => $file ? $file->store($folder, 'public') : '']);
         if ($old) {
             Storage::disk('public')->delete($old);
         }
 
-        return $this->all() + ['hero_image_url' => $this->heroImageUrl()];
+        return $this->forAdmin();
     }
 
     private function cast(mixed $value, string $type): mixed

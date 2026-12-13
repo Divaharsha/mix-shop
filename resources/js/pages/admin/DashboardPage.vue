@@ -35,6 +35,15 @@ const statusMax = computed(() => Math.max(1, ...Object.values(data.value?.orders
         <h1 class="mb-6 text-2xl font-bold">{{ $t('admin.dashboard') }}</h1>
         <LoadingSpinner v-if="!data" block />
         <template v-else>
+            <RouterLink
+                v-if="data.summary.upi_to_verify"
+                :to="{ name: 'admin.orders', query: { payment_status: 'verifying' } }"
+                class="mb-4 flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-orange-900 hover:border-orange-400"
+            >
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-500 text-white"><AppIcon name="qr" :size="20" /></span>
+                <span class="flex-1 font-semibold">{{ $t('upi.dashboardAlert', { n: data.summary.upi_to_verify }, data.summary.upi_to_verify) }}</span>
+                <AppIcon name="arrow-right" :size="18" />
+            </RouterLink>
             <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <component :is="t.link ? 'RouterLink' : 'div'" v-for="t in tiles" :key="t.key" :to="t.link" class="card p-5" :class="{ 'hover:border-brand-300': t.link }">
                     <div class="flex items-center justify-between text-stone-500">

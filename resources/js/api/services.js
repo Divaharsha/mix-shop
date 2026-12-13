@@ -32,24 +32,38 @@ export const cartApi = {
 };
 
 export const wishlistApi = {
-    list: () => get('/wishlist'),
+    list: (page = 1) => get('/wishlist', { page }),
     ids: () => get('/wishlist/ids'),
     toggle: (productId) => post(`/wishlist/${productId}`),
 };
 
 export const checkoutApi = {
-    options: () => get('/checkout/options'),
+    /** Availability depends on the cart total and the delivery address (COD is local-area only). */
+    options: (addressId) => get('/checkout/options', addressId ? { address_id: addressId } : undefined),
+    upi: () => get('/checkout/upi'),
+    /** Plain object for COD; FormData for UPI (it carries the payment screenshot). */
     place: (body) => post('/checkout', body),
+    verifyRazorpay: (body) => post('/checkout/razorpay/verify', body),
 };
 
 export const reviewApi = {
     save: (productId, body) => post(`/products/${productId}/reviews`, body),
-    mine: () => get('/account/reviews'),
+    mine: (page = 1) => get('/account/reviews', { page }),
 };
 
 class OrderResource extends ApiResource {
     cancel(orderNumber, reason) {
         return post(this.url(orderNumber, 'cancel'), { reason });
+    }
+
+    /** Razorpay Checkout options to (re)try paying a pending UPI order. */
+    pay(orderNumber) {
+        return post(this.url(orderNumber, 'pay'));
+    }
+
+    /** UPI screenshot as a Blob (private file, needs the auth header). */
+    paymentProof(orderNumber) {
+        return http.get(this.url(orderNumber, 'payment-proof'), { responseType: 'blob' }).then((r) => r.data);
     }
 }
 
@@ -82,9 +96,14 @@ const uploadFile = (url, file) => {
     return http.post(url, form).then((r) => r.data);
 };
 
-class AdminOrderResource extends ApiResource {
+class AdminOrderResource extends OrderResource {
     updateStatus(orderNumber, status, note) {
         return patch(this.url(orderNumber, 'status'), { status, note });
+    }
+
+    /** action: approve | reject | refund */
+    reviewPayment(orderNumber, action, note) {
+        return post(this.url(orderNumber, 'payment'), { action, note });
     }
 }
 
@@ -106,5 +125,7 @@ export const adminApi = {
         update: (body) => put('/admin/settings', body),
         uploadHeroImage: (file) => uploadFile('/admin/settings/hero-image', file),
         removeHeroImage: () => del('/admin/settings/hero-image'),
+        uploadUpiQr: (file) => uploadFile('/admin/settings/upi-qr', file),
+        removeUpiQr: () => del('/admin/settings/upi-qr'),
     },
 };
