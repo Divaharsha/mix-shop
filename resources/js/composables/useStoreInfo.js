@@ -12,6 +12,7 @@ export function useStoreInfo() {
         email: s.store_email,
         address: s.store_address,
         hours: s.store_hours,
+        feesEnabled: s.shipping_fees_enabled,
         fee: s.shipping_fee,
         free: s.free_shipping_threshold,
         codEnabled: s.cod_enabled,

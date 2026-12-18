@@ -13,7 +13,8 @@ class RegisterRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'email' => strtolower(trim((string) $this->email)),
+            // optional: a blank field is stored as NULL (the unique index allows many NULLs)
+            'email' => ($email = strtolower(trim((string) $this->email))) === '' ? null : $email,
             'phone' => $this->normalizeMobile($this->phone),
             'name' => trim((string) $this->name),
         ]);
@@ -23,7 +24,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
+            'email' => ['nullable', 'email:rfc,filter', 'max:150', 'unique:users,email'],
             'phone' => ['required', ...$this->mobileRules(), 'unique:users,phone'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
             'preferred_locale' => ['nullable', 'in:en,ta'],

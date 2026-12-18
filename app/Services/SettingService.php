@@ -18,8 +18,19 @@ class SettingService
     public const DEFINITIONS = [
         'store_name' => ['string', 'Mathi Health Mix'],
         'store_phone' => ['string', '+91 90000 00000'],
+        // Second support number and the WhatsApp chat number (optional).
+        'store_phone_2' => ['string', ''],
+        'whatsapp_number' => ['string', ''],
+        // Social media profile links; an icon is shown on the site only for the ones filled in.
+        'social_instagram' => ['string', ''],
+        'social_facebook' => ['string', ''],
+        'social_youtube' => ['string', ''],
+        'social_linkedin' => ['string', ''],
+        'social_x' => ['string', ''],
         'store_email' => ['string', 'support@mathi.example'],
         'store_address' => ['string', 'Tamil Nadu, India'],
+        // off until delivery charges are decided: checkout says the fee varies by location (fee/threshold kept for later)
+        'shipping_fees_enabled' => ['bool', false],
         'shipping_fee' => ['float', 50],
         'free_shipping_threshold' => ['float', 499],
         'cod_enabled' => ['bool', true],
@@ -81,8 +92,9 @@ class SettingService
     public function publicSettings(): array
     {
         return array_intersect_key($this->all(), array_flip([
-            'store_name', 'store_phone', 'store_email', 'store_address',
-            'shipping_fee', 'free_shipping_threshold', 'cod_enabled', 'cod_max_order_value', 'cod_areas',
+            'store_name', 'store_phone', 'store_phone_2', 'whatsapp_number', 'store_email', 'store_address',
+            'social_instagram', 'social_facebook', 'social_youtube', 'social_linkedin', 'social_x',
+            'shipping_fees_enabled', 'shipping_fee', 'free_shipping_threshold', 'cod_enabled', 'cod_max_order_value', 'cod_areas',
             'store_hours', 'legal_name', 'fssai_number', 'gstin', 'grievance_officer',
         ])) + ['hero_image_url' => $this->heroImageUrl()];
     }

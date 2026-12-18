@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StarRating from '@/components/ui/StarRating.vue';
@@ -16,6 +16,8 @@ const { tr } = useLocaleText();
 const settings = useSettings();
 const data = ref(null);
 const failed = ref(false);
+// the home page shows a few bestsellers only; the button below them tells shoppers how many more there are
+const totalProducts = computed(() => settings.categories.reduce((sum, c) => sum + (c.products_count || 0), 0));
 
 const whyIcons = ['bowl', 'users', 'leaf', 'cash'];
 const processIcons = ['sprout', 'sun', 'flame', 'package'];
@@ -105,6 +107,14 @@ onMounted(async () => {
         <p v-else-if="failed" class="text-stone-500">{{ $t('common.error') }}</p>
         <div v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             <ProductCard v-for="p in data.featured" :key="p.id" :product="p" />
+        </div>
+        <div v-if="data" class="mt-8 flex flex-col items-center gap-2 text-center">
+            <RouterLink :to="{ name: 'shop' }" class="btn-primary gap-2 px-7 py-3 text-base shadow-md shadow-brand-600/20">
+                <AppIcon name="grid" :size="18" />
+                {{ totalProducts > data.featured.length ? $t('home.viewAllProducts', { count: totalProducts }) : $t('home.browseShop') }}
+                <AppIcon name="arrow-right" :size="18" />
+            </RouterLink>
+            <p v-if="totalProducts > data.featured.length" class="text-sm text-stone-500">{{ $t('home.moreProducts', { count: totalProducts - data.featured.length }) }}</p>
         </div>
     </section>
 

@@ -20,6 +20,8 @@ abstract class ShopTestCase extends TestCase
     {
         parent::setUp();
         $this->seed(CatalogSeeder::class);
+        // most tests cover the fee logic (₹50, free above ₹499); "based on location" mode is tested on its own
+        app(\App\Services\SettingService::class)->update(['shipping_fees_enabled' => true]);
     }
 
     protected function customer(array $attrs = []): User

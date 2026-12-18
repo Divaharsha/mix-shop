@@ -29,7 +29,7 @@ class OrderResource extends JsonResource
                 'similar_payments' => $this->when($this->relationLoaded('items'), fn () => $this->similarPayments()),
             ]),
             'subtotal' => (float) $this->subtotal,
-            'shipping_fee' => (float) $this->shipping_fee,
+            'shipping_fee' => $this->shipping_fee === null ? null : (float) $this->shipping_fee, // null = varies by location
             'total' => (float) $this->total,
             'shipping_address' => $this->shipping_address,
             'notes' => $this->notes,

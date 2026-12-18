@@ -40,7 +40,7 @@ const wished = computed(() => wishlist.has(props.product.id));
 
         <div class="flex flex-1 flex-col p-4">
             <p class="text-xs font-medium tracking-wide text-plum-600 uppercase">{{ tr(product.category?.name) }}</p>
-            <RouterLink :to="{ name: 'product', params: { slug: product.slug } }" class="mt-1 line-clamp-2 font-semibold leading-snug hover:text-brand-600">
+            <RouterLink :to="{ name: 'product', params: { slug: product.slug } }" class="mt-1 font-semibold leading-snug [overflow-wrap:anywhere] hover:text-brand-600">
                 {{ tr(product.name) }}
             </RouterLink>
             <div v-if="product.rating_count" class="mt-1.5 flex items-center gap-1.5 text-xs text-stone-500">

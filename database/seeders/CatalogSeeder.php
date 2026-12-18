@@ -227,7 +227,7 @@ class CatalogSeeder extends Seeder
                 'how' => 'chapati', 'variants' => [['400 g', 95]], 'featured' => true,
             ],
             [
-                'category' => 'traditional-mix', 'en' => 'Traditional Rice Mix', 'ta' => 'பாரம்பரிய அரிசி மிக்ஸ்',
+                'category' => 'traditional-mix', 'en' => 'Traditional Rice Halwa Mix', 'ta' => 'பாரம்பரிய அரிசி ஹல்வா மிக்ஸ்',
                 'short_en' => 'A blend of Poongar, Mappillai Samba and Karuppu Kavuni rice with black urad dal.',
                 'short_ta' => 'பூங்கார், மாப்பிள்ளை சம்பா, கருப்பு கவுனி அரிசி மற்றும் கருப்பு உளுந்து கலவை.',
                 'ingredients' => ['poongar', 'mappillai', 'kavuni', 'black_urad'],

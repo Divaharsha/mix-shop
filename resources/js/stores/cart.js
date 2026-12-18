@@ -30,10 +30,10 @@ export const useCart = defineStore('cart', {
             return {
                 subtotal,
                 shipping_fee: shipping,
-                total: subtotal + shipping,
+                total: subtotal + (shipping ?? 0),
                 item_count: this.count,
-                free_shipping_threshold: settings.free_shipping_threshold,
-                amount_to_free_shipping: Math.max(0, settings.free_shipping_threshold - subtotal),
+                free_shipping_threshold: settings.shipping_fees_enabled ? settings.free_shipping_threshold : 0,
+                amount_to_free_shipping: settings.shipping_fees_enabled ? Math.max(0, settings.free_shipping_threshold - subtotal) : 0,
             };
         },
         quantityOf: (state) => (variantId) => state.items.find((i) => i.variant_id === variantId)?.quantity ?? 0,

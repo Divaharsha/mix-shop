@@ -25,7 +25,7 @@ const links = [
                     <div class="grid h-11 w-11 place-items-center rounded-full bg-brand-100 font-bold text-brand-700">{{ auth.user?.name?.charAt(0) }}</div>
                     <div class="min-w-0">
                         <p class="truncate font-semibold">{{ auth.user?.name }}</p>
-                        <p class="truncate text-xs text-stone-500">{{ auth.user?.email }}</p>
+                        <p class="truncate text-xs text-stone-500">{{ auth.user?.email || auth.user?.phone }}</p>
                     </div>
                 </div>
                 <nav class="flex gap-1 overflow-x-auto lg:flex-col">

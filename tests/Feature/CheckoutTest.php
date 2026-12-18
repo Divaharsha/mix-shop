@@ -42,6 +42,33 @@ class CheckoutTest extends ShopTestCase
             ->assertJsonPath('totals.total', 550);
     }
 
+    public function test_delivery_fee_varies_by_location_until_fees_are_enabled(): void
+    {
+        $settings = app(SettingService::class);
+        $settings->update(['shipping_fees_enabled' => false]);
+        $this->getJson('/api/settings')->assertJsonPath('data.shipping_fees_enabled', false);
+
+        $user = $this->customer();
+        $address = $this->addressFor($user);
+        $this->actingAsUser($user)
+            ->postJson('/api/cart', ['variant_id' => $this->variant()->id, 'quantity' => 2])
+            ->assertJsonPath('totals.shipping_fee', null)
+            ->assertJsonPath('totals.free_shipping_threshold', 0)
+            ->assertJsonPath('totals.total', 220); // products only
+
+        $this->postJson('/api/checkout', ['address_id' => $address->id, 'payment_method' => 'cod'])
+            ->assertCreated()
+            ->assertJsonPath('order.shipping_fee', null)
+            ->assertJsonPath('order.total', 220);
+        $this->assertNull(Order::first()->shipping_fee);
+
+        // once decided, the existing fee rules apply again
+        $settings->update(['shipping_fees_enabled' => true]);
+        $this->postJson('/api/cart', ['variant_id' => $this->variant()->id, 'quantity' => 2])
+            ->assertJsonPath('totals.shipping_fee', 50)
+            ->assertJsonPath('totals.total', 270);
+    }
+
     public function test_cannot_add_more_than_stock(): void
     {
         $variant = $this->variant();

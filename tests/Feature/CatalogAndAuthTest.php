@@ -48,6 +48,22 @@ class CatalogAndAuthTest extends ShopTestCase
         ])->assertCreated()->assertJsonPath('user.phone', '9840012345')->assertJsonStructure(['token']);
     }
 
+    public function test_register_email_is_optional_but_validated_when_given(): void
+    {
+        $base = ['name' => 'Kavi', 'password' => 'Secret123', 'password_confirmation' => 'Secret123'];
+
+        // left blank: allowed, stored as NULL (two customers without email don't clash)
+        $this->postJson('/api/auth/register', $base + ['email' => '', 'phone' => '9840011111'])->assertCreated()->assertJsonPath('user.email', null);
+        $this->postJson('/api/auth/register', $base + ['phone' => '9840022222'])->assertCreated();
+
+        // filled in: must be a real, unused address
+        foreach (['kavi', 'kavi@', 'kavi@mail', 'kavi @mail.com'] as $bad) {
+            $this->postJson('/api/auth/register', $base + ['email' => $bad, 'phone' => '9840033333'])->assertJsonValidationErrors('email');
+        }
+        $this->postJson('/api/auth/register', $base + ['email' => 'Kavi@Mail.com', 'phone' => '9840033333'])->assertCreated()->assertJsonPath('user.email', 'kavi@mail.com');
+        $this->postJson('/api/auth/register', $base + ['email' => 'kavi@mail.com', 'phone' => '9840044444'])->assertJsonValidationErrors('email');
+    }
+
     public function test_login_with_email_or_mobile(): void
     {
         $user = $this->customer(['phone' => '9840099999']);

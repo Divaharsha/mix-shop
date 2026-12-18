@@ -24,7 +24,7 @@ export const TITLES = {
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 /**
- * c = { store, legal, phone, email, address, hours, fee, free, codEnabled, codMax, codAreas, upiEnabled, upiOnline, upiManual, grievance }
+ * c = { store, legal, phone, email, address, hours, feesEnabled, fee, free, codEnabled, codMax, codAreas, upiEnabled, upiOnline, upiManual, grievance }
  * upiOnline = UPI through Razorpay (auto-confirmed, auto-refunded); upiManual = scan our QR + upload screenshot.
  */
 const en = {
@@ -51,12 +51,14 @@ const en = {
             },
             {
                 h: 'Shipping charges',
-                p: [
-                    c.free > 0
-                        ? `A delivery charge of ${money(c.fee)} applies per order. Delivery is free for orders of ${money(c.free)} or more.`
-                        : `A delivery charge of ${money(c.fee)} applies per order.`,
-                    'The exact charge is always shown in your cart and at checkout before you place the order.',
-                ],
+                p: !c.feesEnabled
+                    ? ['Delivery fees may vary based on your location.']
+                    : [
+                          c.free > 0
+                              ? `A delivery charge of ${money(c.fee)} applies per order. Delivery is free for orders of ${money(c.free)} or more.`
+                              : `A delivery charge of ${money(c.fee)} applies per order.`,
+                          'The exact charge is always shown in your cart and at checkout before you place the order.',
+                      ],
             },
             {
                 h: 'Tracking your order',

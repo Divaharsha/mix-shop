@@ -3,9 +3,12 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import { POLICY_PAGES } from '@/content/policies';
 import { useSettings } from '@/stores/settings';
 import { useLocaleText } from '@/composables/useLocaleText';
+import { useContacts } from '@/composables/useContacts';
+import BrandIcon from '@/components/ui/BrandIcon.vue';
 
 const settings = useSettings();
 const { tr } = useLocaleText();
+const { phones, whatsapp, socials } = useContacts();
 const year = new Date().getFullYear();
 </script>
 
@@ -51,9 +54,18 @@ const year = new Date().getFullYear();
                 <h4 class="mb-4 text-sm font-semibold tracking-wide text-white uppercase">{{ $t('footer.contact') }}</h4>
                 <ul class="space-y-3 text-sm">
                     <li class="flex gap-2"><AppIcon name="map-pin" :size="18" class="shrink-0" /> {{ settings.store_address }}</li>
-                    <li><a :href="`tel:${settings.store_phone.replace(/[^\d+]/g, '')}`" class="flex gap-2 hover:text-white"><AppIcon name="phone" :size="18" class="shrink-0" /> {{ settings.store_phone }}</a></li>
+                    <li v-for="p in phones" :key="p.href"><a :href="p.href" class="flex gap-2 hover:text-white"><AppIcon name="phone" :size="18" class="shrink-0" /> {{ p.label }}</a></li>
+                    <li v-if="whatsapp"><a :href="whatsapp.href" target="_blank" rel="noopener" class="flex items-center gap-2 hover:text-white"><BrandIcon name="whatsapp" :size="18" class="shrink-0" /> {{ whatsapp.label }} <span class="text-xs text-stone-400">(WhatsApp)</span></a></li>
                     <li><a :href="`mailto:${settings.store_email}`" class="flex gap-2 break-all hover:text-white"><AppIcon name="mail" :size="18" class="shrink-0" /> {{ settings.store_email }}</a></li>
                 </ul>
+                <div v-if="socials.length" class="mt-5">
+                    <p class="mb-2 text-xs font-semibold tracking-wide text-white uppercase">{{ $t('footer.followUs') }}</p>
+                    <div class="flex flex-wrap gap-2">
+                        <a v-for="s in socials" :key="s.key" :href="s.url" target="_blank" rel="noopener noreferrer" class="grid h-9 w-9 place-items-center rounded-full bg-white transition hover:scale-110" :aria-label="s.name" :title="s.name">
+                            <BrandIcon :name="s.key" :size="20" />
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="border-t border-white/10">

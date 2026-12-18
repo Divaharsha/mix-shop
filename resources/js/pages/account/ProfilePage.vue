@@ -10,10 +10,10 @@ import { setLocale } from '@/i18n';
 const auth = useAuth();
 
 const profile = useForm(
-    { name: auth.user.name, email: auth.user.email, phone: auth.user.phone || '', preferred_locale: auth.user.preferred_locale || 'en' },
+    { name: auth.user.name, email: auth.user.email || '', phone: auth.user.phone || '', preferred_locale: auth.user.preferred_locale || 'en' },
     {
         name: [rules.required(), rules.minLength(2), rules.maxLength(100)],
-        email: [rules.required(), rules.email()],
+        email: [rules.email(), rules.maxLength(150)],
         phone: [rules.required(), rules.mobile()],
     },
 );
@@ -47,7 +47,7 @@ async function savePassword() {
 
         <form class="card grid gap-4 p-6 sm:grid-cols-2" novalidate @submit.prevent="saveProfile">
             <BaseInput v-model="profile.data.name" class="sm:col-span-2" :label="$t('auth.name')" :error="profile.errors.name" required />
-            <BaseInput v-model="profile.data.email" type="email" :label="$t('auth.email')" :error="profile.errors.email" required />
+            <BaseInput v-model="profile.data.email" type="email" :label="`${$t('auth.email')} (${$t('common.optional')})`" :error="profile.errors.email" />
             <BaseInput v-model="profile.data.phone" type="tel" maxlength="14" :label="$t('auth.phone')" :error="profile.errors.phone" required />
             <BaseSelect
                 v-model="profile.data.preferred_locale"

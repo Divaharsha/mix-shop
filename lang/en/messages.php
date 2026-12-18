@@ -55,6 +55,11 @@ return [
         'history_refund_online' => 'Refund started via Razorpay (:id). It reaches the customer in 5–7 working days.',
         'history_refund_failed' => 'Razorpay refund failed. Please refund manually.',
     ],
+    'social' => [
+        'invalid' => 'Enter the full link to your page on :site, e.g. https://:site/yourpage',
+        'phone_invalid' => 'Enter a valid phone number, e.g. +91 98765 43210.',
+        'whatsapp_invalid' => 'Enter the WhatsApp mobile number, e.g. 98765 43210.',
+    ],
     'attributes' => [
         'payment_proof' => 'payment screenshot',
         'payment_reference' => 'UPI transaction ID',

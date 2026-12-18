@@ -3,16 +3,12 @@ import { computed } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import PolicyNav from '@/components/shop/PolicyNav.vue';
 import { useStoreInfo } from '@/composables/useStoreInfo';
+import { useContacts } from '@/composables/useContacts';
+import BrandIcon from '@/components/ui/BrandIcon.vue';
 
 const info = useStoreInfo();
 
-/** Indian mobile → wa.me/91XXXXXXXXXX; anything else is shown without a WhatsApp link. */
-const whatsapp = computed(() => {
-    const digits = String(info.value.phone || '').replace(/\D/g, '');
-    const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
-    return /^[6-9]\d{9}$/.test(local) ? `https://wa.me/91${local}` : null;
-});
-const tel = computed(() => `tel:${String(info.value.phone || '').replace(/[^\d+]/g, '')}`);
+const { phones, whatsapp, socials } = useContacts();
 const legalRows = computed(() => [
     { label: 'legal.legalName', value: info.value.legal },
     { label: 'legal.fssai', value: info.value.fssai },
@@ -32,18 +28,18 @@ const legalRows = computed(() => [
                     <p class="mt-3 max-w-2xl text-stone-600">{{ $t('contact.lead') }}</p>
 
                     <div class="mt-8 grid gap-4 sm:grid-cols-2">
-                        <a :href="tel" class="flex gap-4 rounded-2xl border border-stone-200 p-5 transition hover:border-brand-300 hover:bg-brand-50/40">
+                        <div class="flex gap-4 rounded-2xl border border-stone-200 p-5">
                             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"><AppIcon name="phone" /></span>
                             <span>
                                 <span class="block text-sm text-stone-500">{{ $t('contact.call') }}</span>
-                                <span class="block font-semibold">{{ info.phone }}</span>
+                                <a v-for="p in phones" :key="p.href" :href="p.href" class="block font-semibold hover:text-brand-600">{{ p.label }}</a>
                                 <span class="block text-xs text-stone-500">{{ info.hours }}</span>
                             </span>
-                        </a>
-                        <a v-if="whatsapp" :href="whatsapp" target="_blank" rel="noopener" class="flex gap-4 rounded-2xl border border-stone-200 p-5 transition hover:border-leaf-300 hover:bg-leaf-50/40">
-                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf-100 text-leaf-700"><AppIcon name="phone" /></span>
+                        </div>
+                        <a v-if="whatsapp" :href="whatsapp.href" target="_blank" rel="noopener" class="flex gap-4 rounded-2xl border border-stone-200 p-5 transition hover:border-leaf-300 hover:bg-leaf-50/40">
+                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf-100"><BrandIcon name="whatsapp" :size="24" /></span>
                             <span>
-                                <span class="block text-sm text-stone-500">WhatsApp</span>
+                                <span class="block text-sm text-stone-500">WhatsApp · {{ whatsapp.label }}</span>
                                 <span class="block font-semibold">{{ $t('contact.whatsapp') }}</span>
                                 <span class="block text-xs text-stone-500">{{ $t('contact.whatsappHint') }}</span>
                             </span>
@@ -64,6 +60,13 @@ const legalRows = computed(() => [
                             </span>
                         </div>
                     </div>
+                </div>
+
+                <div v-if="socials.length" class="card flex flex-wrap items-center gap-3 p-6 sm:px-8">
+                    <h2 class="mr-2 text-lg font-semibold">{{ $t('footer.followUs') }}</h2>
+                    <a v-for="s in socials" :key="s.key" :href="s.url" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 rounded-full border border-stone-200 px-3.5 py-2 text-sm font-medium transition hover:border-stone-300 hover:bg-stone-50">
+                        <BrandIcon :name="s.key" :size="20" /> {{ s.name }}
+                    </a>
                 </div>
 
                 <div class="card p-6 sm:p-8">

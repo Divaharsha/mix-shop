@@ -5,6 +5,7 @@ import AppHeader from '@/components/layout/AppHeader.vue';
 import AppFooter from '@/components/layout/AppFooter.vue';
 import ToastContainer from '@/components/ui/ToastContainer.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import SocialRail from '@/components/layout/SocialRail.vue';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
 import { useAuth } from '@/stores/auth';
 
@@ -24,7 +25,9 @@ const isAdmin = computed(() => route.matched.some((r) => r.meta.layout === 'admi
             <RouterView />
         </main>
         <AppFooter />
+        <SocialRail />
     </div>
     <ToastContainer />
     <ConfirmDialog />
 </template>
+

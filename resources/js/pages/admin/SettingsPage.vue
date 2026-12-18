@@ -34,13 +34,22 @@ const upiState = computed(() => {
 const form = useForm(
     {
         store_name: '', store_phone: '', store_email: '', store_address: '', store_hours: '',
-        shipping_fee: 0, free_shipping_threshold: 0, cod_enabled: true, cod_max_order_value: 0, cod_areas: '',
+        store_phone_2: '', whatsapp_number: '',
+        social_instagram: '', social_facebook: '', social_youtube: '', social_linkedin: '', social_x: '',
+        shipping_fees_enabled: false, shipping_fee: 0, free_shipping_threshold: 0, cod_enabled: true, cod_max_order_value: 0, cod_areas: '',
         upi_id: '', upi_payee_name: '',
         legal_name: '', fssai_number: '', gstin: '', grievance_officer: '',
     },
     {
         store_name: [rules.required(), rules.maxLength(100)],
         store_phone: [rules.required(), rules.maxLength(30)],
+        store_phone_2: [rules.maxLength(30)],
+        whatsapp_number: [rules.pattern(/^\+?[\d\s-]{10,18}$/, 'admin.whatsappInvalid')],
+        social_instagram: [rules.maxLength(255)],
+        social_facebook: [rules.maxLength(255)],
+        social_youtube: [rules.maxLength(255)],
+        social_linkedin: [rules.maxLength(255)],
+        social_x: [rules.maxLength(255)],
         store_email: [rules.required(), rules.email()],
         store_address: [rules.required(), rules.maxLength(300)],
         store_hours: [rules.maxLength(100)],
@@ -132,8 +141,29 @@ async function changeUpiQr(event) {
                 <BaseInput v-model="form.data.store_email" type="email" :label="$t('admin.storeEmail')" :error="form.errors.store_email" required />
                 <BaseInput v-model="form.data.store_address" :label="$t('admin.storeAddress')" :error="form.errors.store_address" required />
             </section>
+
+            <!-- Support numbers + social media (icons appear on the site only for filled-in links) -->
+            <section class="card grid gap-4 p-6 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <h2 class="font-semibold">{{ $t('admin.contactSocial') }}</h2>
+                    <p class="mt-1 text-sm text-stone-500">{{ $t('admin.contactSocialHint') }}</p>
+                </div>
+                <BaseInput v-model="form.data.store_phone_2" :label="$t('admin.storePhone2')" placeholder="+91 98765 43210" :error="form.errors.store_phone_2" maxlength="30" />
+                <BaseInput v-model="form.data.whatsapp_number" :label="$t('admin.whatsapp')" placeholder="98765 43210" inputmode="tel" :error="form.errors.whatsapp_number" maxlength="18" />
+                <BaseInput v-model="form.data.social_instagram" label="Instagram" placeholder="https://instagram.com/yourpage" :error="form.errors.social_instagram" maxlength="255" />
+                <BaseInput v-model="form.data.social_facebook" label="Facebook" placeholder="https://facebook.com/yourpage" :error="form.errors.social_facebook" maxlength="255" />
+                <BaseInput v-model="form.data.social_youtube" label="YouTube" placeholder="https://youtube.com/@yourchannel" :error="form.errors.social_youtube" maxlength="255" />
+                <BaseInput v-model="form.data.social_linkedin" label="LinkedIn" placeholder="https://linkedin.com/company/yourpage" :error="form.errors.social_linkedin" maxlength="255" />
+                <BaseInput v-model="form.data.social_x" label="X (Twitter)" placeholder="https://x.com/yourhandle" :error="form.errors.social_x" maxlength="255" />
+            </section>
             <section class="card grid gap-4 p-6 sm:grid-cols-2">
                 <h2 class="font-semibold sm:col-span-2">{{ $t('admin.shippingSettings') }}</h2>
+                <div class="sm:col-span-2">
+                    <BaseToggle v-model="form.data.shipping_fees_enabled" :label="$t('admin.shippingFeesEnabled')" />
+                    <p v-if="!form.data.shipping_fees_enabled" class="mt-2 flex gap-2 rounded-xl bg-turmeric-100 p-3 text-xs text-amber-900">
+                        <AppIcon name="truck" :size="16" class="shrink-0" /> {{ $t('admin.shippingFeesOffHint') }}
+                    </p>
+                </div>
                 <BaseInput v-model="form.data.shipping_fee" type="number" min="0" :label="$t('admin.shippingFee')" :error="form.errors.shipping_fee" required />
                 <BaseInput v-model="form.data.free_shipping_threshold" type="number" min="0" :label="$t('admin.freeShippingThreshold')" :error="form.errors.free_shipping_threshold" required />
                 <div class="flex items-center sm:col-span-2"><BaseToggle v-model="form.data.cod_enabled" :label="$t('admin.codEnabled')" /></div>

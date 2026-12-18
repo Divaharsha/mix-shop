@@ -13,7 +13,8 @@ class ProfileRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'email' => strtolower(trim((string) $this->email)),
+            // optional: a blank field is stored as NULL (the unique index allows many NULLs)
+            'email' => ($email = strtolower(trim((string) $this->email))) === '' ? null : $email,
             'phone' => $this->normalizeMobile($this->phone),
         ]);
     }
@@ -24,7 +25,7 @@ class ProfileRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($id)],
+            'email' => ['nullable', 'email:rfc,filter', 'max:150', Rule::unique('users', 'email')->ignore($id)],
             'phone' => ['required', ...$this->mobileRules(), Rule::unique('users', 'phone')->ignore($id)],
             'preferred_locale' => ['nullable', 'in:en,ta'],
         ];

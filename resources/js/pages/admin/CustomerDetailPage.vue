@@ -36,7 +36,7 @@ watch(page, async () => {
                 <div class="grid h-14 w-14 place-items-center rounded-full bg-brand-100 text-xl font-bold text-brand-700">{{ data.data.name.charAt(0) }}</div>
                 <div class="flex-1">
                     <h1 class="text-xl font-bold">{{ data.data.name }}</h1>
-                    <p class="text-sm text-stone-600">{{ data.data.email }} · {{ data.data.phone }}</p>
+                    <p class="text-sm text-stone-600">{{ [data.data.email, data.data.phone].filter(Boolean).join(' · ') }}</p>
                     <p class="text-xs text-stone-500">{{ $t('admin.joined') }}: {{ formatDate(data.data.created_at, locale) }}</p>
                 </div>
                 <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="data.data.is_active ? 'bg-leaf-100 text-leaf-700' : 'bg-red-100 text-red-700'">{{ data.data.is_active ? $t('common.active') : $t('common.inactive') }}</span>

@@ -110,6 +110,16 @@ const sizes = computed(() =>
             <Transition name="hero-fade">
                 <div v-if="slides[current].kind === 'quote'" class="hero-green pointer-events-none absolute inset-0" aria-hidden="true" />
             </Transition>
+            <!-- slides 2 & 3: farm fields (green millet & paddy / golden harvest), darkened behind the text -->
+            <Transition name="hero-fade">
+                <div
+                    v-if="slides[current].kind !== 'quote'"
+                    :key="slides[current].kind"
+                    class="hero-field pointer-events-none absolute inset-0"
+                    :class="`hero-field--${slides[current].kind}`"
+                    aria-hidden="true"
+                />
+            </Transition>
             <div class="hero-texture pointer-events-none absolute inset-0" aria-hidden="true" />
 
             <Transition name="hero" mode="out-in">
@@ -134,7 +144,7 @@ const sizes = computed(() =>
                                 {{ rt(slides[current].title) }}
                                 <span class="hero-highlight">{{ rt(slides[current].highlight) }}</span>
                             </h2>
-                            <p class="mt-6 max-w-xl text-base text-white/85 sm:text-lg">{{ rt(slides[current].text, { amount: settings.free_shipping_threshold }) }}</p>
+                            <p class="mt-6 max-w-xl text-base text-white/85 sm:text-lg">{{ rt(!settings.shipping_fees_enabled && slides[current].textNoFee ? slides[current].textNoFee : slides[current].text, { amount: settings.free_shipping_threshold }) }}</p>
                         </template>
 
                         <div class="mt-8 flex flex-wrap gap-3">
@@ -263,6 +273,27 @@ const sizes = computed(() =>
         repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 7px, rgba(255, 255, 255, 0.03) 7px 8px, transparent 8px 13px),
         radial-gradient(ellipse 45% 70% at 76% 45%, rgba(132, 176, 52, 0.55), transparent 70%),
         linear-gradient(90deg, #22200f 0%, #2b3412 28%, #3f5a17 52%, #557a1f 75%, #4c6e1b 100%);
+}
+/* field scenes (original artwork in /images/hero/field-*.svg); the shade keeps the white copy readable:
+   copy sits on top on mobile, on the left from lg up */
+.hero-field {
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+.hero-field--range {
+    background-image: linear-gradient(to bottom, rgba(18, 36, 8, 0.85) 0%, rgba(18, 36, 8, 0.7) 50%, rgba(18, 36, 8, 0.15) 80%), url('/images/hero/field-green.svg');
+}
+.hero-field--cod {
+    background-image: linear-gradient(to bottom, rgba(44, 20, 30, 0.85) 0%, rgba(44, 20, 30, 0.68) 50%, rgba(44, 20, 30, 0.12) 80%), url('/images/hero/field-golden.svg');
+}
+@media (min-width: 1024px) {
+    .hero-field--range {
+        background-image: linear-gradient(90deg, rgba(18, 36, 8, 0.9) 0%, rgba(18, 36, 8, 0.65) 34%, rgba(18, 36, 8, 0.08) 64%), url('/images/hero/field-green.svg');
+    }
+    .hero-field--cod {
+        background-image: linear-gradient(90deg, rgba(44, 20, 30, 0.9) 0%, rgba(44, 20, 30, 0.6) 34%, rgba(44, 20, 30, 0.05) 64%), url('/images/hero/field-golden.svg');
+    }
 }
 .hero-cutout {
     filter: drop-shadow(0 18px 40px rgba(18, 28, 6, 0.45));

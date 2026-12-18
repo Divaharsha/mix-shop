@@ -17,7 +17,7 @@ const form = useForm(
     { name: '', email: '', phone: '', password: '', password_confirmation: '' },
     {
         name: [rules.required(), rules.minLength(2), rules.maxLength(100)],
-        email: [rules.required(), rules.email(), rules.maxLength(150)],
+        email: [rules.email(), rules.maxLength(150)], // optional, but checked when filled in
         phone: [rules.required(), rules.mobile()],
         password: [rules.required(), rules.password()],
         password_confirmation: [rules.required(), rules.sameAs('password')],
@@ -42,7 +42,7 @@ async function submit() {
 
             <form class="mt-8 grid gap-4 sm:grid-cols-2" novalidate @submit.prevent="submit">
                 <BaseInput v-model="form.data.name" class="sm:col-span-2" :label="$t('auth.name')" :error="form.errors.name" autocomplete="name" required @blur="form.validateField('name')" />
-                <BaseInput v-model="form.data.email" type="email" :label="$t('auth.email')" :error="form.errors.email" autocomplete="email" required @blur="form.validateField('email')" />
+                <BaseInput v-model="form.data.email" type="email" :label="`${$t('auth.email')} (${$t('common.optional')})`" :error="form.errors.email" autocomplete="email" @blur="form.validateField('email')" />
                 <BaseInput v-model="form.data.phone" type="tel" inputmode="numeric" maxlength="14" :label="$t('auth.phone')" :error="form.errors.phone" autocomplete="tel" required @blur="form.validateField('phone')" />
                 <BaseInput v-model="form.data.password" type="password" :label="$t('auth.password')" :error="form.errors.password" :hint="$t('auth.passwordHint')" autocomplete="new-password" required @blur="form.validateField('password')" />
                 <BaseInput v-model="form.data.password_confirmation" type="password" :label="$t('auth.confirmPassword')" :error="form.errors.password_confirmation" autocomplete="new-password" required @blur="form.validateField('password_confirmation')" />

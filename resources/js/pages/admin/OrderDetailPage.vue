@@ -120,7 +120,7 @@ const print = () => window.print();
                         <section class="card p-5">
                             <h2 class="mb-2 text-sm font-semibold text-stone-500 uppercase">{{ $t('admin.customer') }}</h2>
                             <RouterLink :to="{ name: 'admin.customer', params: { id: order.customer.id } }" class="font-semibold hover:text-brand-600">{{ order.customer.name }}</RouterLink>
-                            <p class="text-sm text-stone-600">{{ order.customer.email }}</p>
+                            <p v-if="order.customer.email" class="text-sm text-stone-600">{{ order.customer.email }}</p>
                             <p class="text-sm text-stone-600">{{ order.customer.phone }}</p>
                             <h2 class="mt-4 mb-2 text-sm font-semibold text-stone-500 uppercase">{{ $t('account.shippingTo') }}</h2>
                             <AddressBlock :address="order.shipping_address" />

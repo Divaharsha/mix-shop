@@ -266,7 +266,7 @@ function orderPayload() {
                             <ProductImage :src="item.product.image_url" :name="item.product.name" :category="item.product.category_slug" compact />
                         </div>
                         <div class="min-w-0 flex-1 text-sm">
-                            <p class="truncate font-medium">{{ tr(item.product.name) }}</p>
+                            <p class="font-medium leading-snug">{{ tr(item.product.name) }}</p>
                             <p class="text-stone-500">{{ item.variant.label }} × {{ item.quantity }}</p>
                             <p v-if="item.issue" class="text-xs text-red-600">{{ item.issue }}</p>
                         </div>
@@ -280,7 +280,7 @@ function orderPayload() {
                 <button type="button" class="btn-primary mt-5 w-full py-3 text-base" :disabled="placing || optionsLoading || noMethod || !addresses.length || (isManualUpi && !upiDetails)" @click="placeOrder">
                     {{ placing ? $t('checkout.placing') : isOnlineUpi ? $t('checkout.placeOrderPay', { amount: formatMoney(cart.totals.total) }) : isManualUpi ? $t('checkout.placeOrderUpi') : $t('checkout.placeOrder') }}
                 </button>
-                <p v-if="paymentMethod === 'cod'" class="mt-3 text-center text-xs text-stone-500">{{ $t('checkout.agree', { amount: cart.totals.total }) }}</p>
+                <p v-if="paymentMethod === 'cod'" class="mt-3 text-center text-xs text-stone-500">{{ $t(cart.totals.shipping_fee == null ? 'checkout.agreeNoFee' : 'checkout.agree', { amount: cart.totals.total }) }}</p>
                 <p v-else-if="isOnlineUpi" class="mt-3 text-center text-xs text-stone-500">{{ $t('checkout.agreeOnline') }}</p>
                 <p v-else-if="isManualUpi" class="mt-3 text-center text-xs text-stone-500">{{ $t('checkout.agreeUpi') }}</p>
                 <i18n-t keypath="checkout.policies" tag="p" class="mt-2 text-center text-xs text-stone-500">
