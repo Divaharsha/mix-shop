@@ -134,4 +134,5 @@ text reviewed by your CA/advisor and update `UPDATED` in that file when you chan
 - Kanji and chapati "How to use" texts are placeholders; "Traditional Rice Mix" name was hard to read.
 - Online prices from the sheet were used. Product images are rendered pack mock-ups — replace with real photos via Admin → Products.
 #   m i x - s h o p  
+ #   m a t h i - n a t u r a l s  
  
